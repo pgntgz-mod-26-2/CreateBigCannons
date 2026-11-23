@@ -17,25 +17,26 @@ import com.simibubi.create.foundation.blockEntity.behaviour.BlockEntityBehaviour
 import com.simibubi.create.foundation.utility.CreateLang;
 import com.simibubi.create.foundation.utility.ServerSpeedProvider;
 
-import net.createmod.catnip.math.AngleHelper;
+import net.createmod.catnip.api.math.AngleHelper;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
-import net.minecraft.world.level.block.state.properties.DirectionProperty;
+import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.capabilities.Capabilities;
-import net.neoforged.neoforge.items.IItemHandler;
+import net.neoforged.neoforge.transfer.ResourceHandler;
+import net.neoforged.neoforge.transfer.item.ItemResource;
 import rbasamoyai.createbigcannons.CreateBigCannons;
 import rbasamoyai.createbigcannons.base.multiple_kinetic_interface.HasMultipleKineticInterfaces;
 import rbasamoyai.createbigcannons.cannon_control.ControlPitchContraption;
@@ -48,7 +49,7 @@ import rbasamoyai.createbigcannons.remix.CBCHasIItemHandlerBlockEntity;
 public class CannonMountBlockEntity extends KineticBlockEntity implements IDisplayAssemblyExceptions, ControlPitchContraption.Block,
 	ExtendsCannonMount, HasMultipleKineticInterfaces, IHaveGoggleInformation, CBCHasIItemHandlerBlockEntity {
 
-	private static final DirectionProperty HORIZONTAL_FACING = BlockStateProperties.HORIZONTAL_FACING;
+	private static final EnumProperty<Direction> HORIZONTAL_FACING = BlockStateProperties.HORIZONTAL_FACING;
 
 	private AssemblyException lastException = null;
 	protected PitchOrientedContraptionEntity mountedContraption;
@@ -94,7 +95,7 @@ public class CannonMountBlockEntity extends KineticBlockEntity implements IDispl
 
 	@Nullable
 	@Override
-	public ResourceLocation getTypeId() {
+	public Identifier getTypeId() {
 		return CreateBigCannons.resource("cannon_mount");
 	}
 
@@ -126,7 +127,7 @@ public class CannonMountBlockEntity extends KineticBlockEntity implements IDispl
 
 		boolean flag = this.mountedContraption != null && this.mountedContraption.canBeTurnedByController(this);
 
-		if (this.getLevel().isClientSide) {
+		if (this.getLevel().isClientSide()) {
 			this.clientYawDiff = flag ? this.clientYawDiff * 0.5f : 0;
 			this.clientPitchDiff = flag ? this.clientPitchDiff * 0.5f : 0;
 		}
@@ -319,7 +320,7 @@ public class CannonMountBlockEntity extends KineticBlockEntity implements IDispl
 		if (value == 0) {
 			speed = 0;
 		}
-		if (this.getLevel().isClientSide) {
+		if (this.getLevel().isClientSide()) {
 			speed *= ServerSpeedProvider.get();
 			speed += clientDiff / 3.0f;
 		}
@@ -360,7 +361,7 @@ public class CannonMountBlockEntity extends KineticBlockEntity implements IDispl
 		if (!this.running && this.mountedContraption == null) return;
 		if (this.mountedContraption != null) {
 			this.resetContraptionToOffset();
-			this.mountedContraption.save(new CompoundTag()); // Crude refresh of block data
+			this.mountedContraption.getContraption().writeNBT(this.level.registryAccess(), false); // Crude refresh of block data
 			this.mountedContraption.disassemble();
 			AllSoundEvents.CONTRAPTION_DISASSEMBLE.playOnServer(this.getLevel(), this.worldPosition);
 		}
@@ -422,17 +423,17 @@ public class CannonMountBlockEntity extends KineticBlockEntity implements IDispl
 	protected void read(CompoundTag tag, HolderLookup.Provider registry, boolean clientPacket) {
 		super.read(tag, registry, clientPacket);
 		boolean oldRunning = this.running;
-		this.running = tag.getBoolean("Running");
-		this.cannonYaw = tag.getFloat("CannonYaw");
-		this.cannonPitch = tag.getFloat("CannonPitch");
+		this.running = tag.getBooleanOr("Running", false);
+		this.cannonYaw = tag.getFloatOr("CannonYaw", 0f);
+		this.cannonPitch = tag.getFloatOr("CannonPitch", 0f);
 		this.lastException = AssemblyException.read(tag, registry);
 
 		if (clientPacket) {
-			this.pitchInterface.readClient(tag.getCompound("PitchInterface"), registry);
-			this.yawInterface.readClient(tag.getCompound("YawInterface"), registry);
+			this.pitchInterface.readClient(tag.getCompoundOrEmpty("PitchInterface"), registry);
+			this.yawInterface.readClient(tag.getCompoundOrEmpty("YawInterface"), registry);
 		} else {
-			this.pitchInterface.loadWithComponents(tag.getCompound("PitchInterface"), registry);
-			this.yawInterface.loadWithComponents(tag.getCompound("YawInterface"), registry);
+			this.pitchInterface.loadWithComponents(net.minecraft.world.level.storage.TagValueInput.create(net.minecraft.util.ProblemReporter.DISCARDING, registry, tag.getCompoundOrEmpty("PitchInterface")));
+			this.yawInterface.loadWithComponents(net.minecraft.world.level.storage.TagValueInput.create(net.minecraft.util.ProblemReporter.DISCARDING, registry, tag.getCompoundOrEmpty("YawInterface")));
 		}
 
         this.reassemble = tag.contains("TryReassembling");
@@ -454,7 +455,7 @@ public class CannonMountBlockEntity extends KineticBlockEntity implements IDispl
 	@Override
 	public void remove() {
 		this.remove = true;
-		if (!this.getLevel().isClientSide)
+		if (!this.getLevel().isClientSide())
 			this.disassemble();
 		this.pitchInterface.remove();
 		this.yawInterface.remove();
@@ -470,7 +471,7 @@ public class CannonMountBlockEntity extends KineticBlockEntity implements IDispl
 	public void attach(PitchOrientedContraptionEntity contraption) {
 		if (!(contraption.getContraption() instanceof AbstractMountedCannonContraption)) return;
 		this.mountedContraption = contraption;
-		if (!this.getLevel().isClientSide) {
+		if (!this.getLevel().isClientSide()) {
 			this.running = true;
 			this.sendData();
 		}
@@ -478,7 +479,7 @@ public class CannonMountBlockEntity extends KineticBlockEntity implements IDispl
 
 	@Override
 	public void onStall() {
-		if (!this.getLevel().isClientSide) this.sendData();
+		if (!this.getLevel().isClientSide()) this.sendData();
 	}
 
 	@Override
@@ -584,8 +585,8 @@ public class CannonMountBlockEntity extends KineticBlockEntity implements IDispl
 
     @Nullable
     @Override
-    public IItemHandler getItemHandler(Direction side) { // TODO c6 playtest
-        return this.mountedContraption != null ? this.mountedContraption.getCapability(Capabilities.ItemHandler.ENTITY) : null;
+    public ResourceHandler<ItemResource> getItemHandler(Direction side) { // TODO c6 playtest
+        return this.mountedContraption != null ? this.mountedContraption.getCapability(Capabilities.Item.ENTITY) : null;
     }
 
 }

@@ -9,7 +9,7 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.ItemInteractionResult;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -29,46 +29,46 @@ public abstract class InertProjectileBlock extends ProjectileBlock<AbstractBigCa
 
 	@Override
 	public AbstractBigCannonProjectile getProjectile(Level level, List<StructureTemplate.StructureBlockInfo> projectileBlocks) {
-		AbstractBigCannonProjectile projectile = this.getAssociatedEntityType().create(level);
-		projectile.setTracer(getTracerFromBlocks(projectileBlocks, level.registryAccess()));
+		AbstractBigCannonProjectile projectile = super.getProjectile(level, projectileBlocks);
+		if (projectile != null) projectile.setTracer(getTracerFromBlocks(projectileBlocks, level.registryAccess()));
 		return projectile;
 	}
 
 	@Override
 	public AbstractBigCannonProjectile getProjectile(Level level, ItemStack itemStack) {
-		AbstractBigCannonProjectile projectile = this.getAssociatedEntityType().create(level);
-		projectile.setTracer(getTracerFromItemStack(itemStack));
+		AbstractBigCannonProjectile projectile = super.getProjectile(level, itemStack);
+		if (projectile != null) projectile.setTracer(getTracerFromItemStack(itemStack));
 		return projectile;
 	}
 
 	@Override
 	public AbstractBigCannonProjectile getProjectile(Level level, BlockPos pos, BlockState state) {
-		AbstractBigCannonProjectile projectile = this.getAssociatedEntityType().create(level);
-		projectile.setTracer(getTracerFromBlock(level, pos, state));
+		AbstractBigCannonProjectile projectile = super.getProjectile(level, pos, state);
+		if (projectile != null) projectile.setTracer(getTracerFromBlock(level, pos, state));
 		return projectile;
 	}
 
 	@Override
-	public ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hitResult) {
+	public InteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hitResult) {
 		if (hand == InteractionHand.OFF_HAND)
-			return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION; //todo: check behavior
+			return InteractionResult.TRY_WITH_EMPTY_HAND; //todo: check behavior
 		BigCannonProjectileBlockEntity projectileBlock = this.getBlockEntity(level, pos);
 		if (projectileBlock == null)
-			return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+			return InteractionResult.TRY_WITH_EMPTY_HAND;
         int slot = -1;
         if (CBCItems.TRACER_TIP.isIn(stack)) {
             slot = 0;
         }
         if (slot == -1 || !projectileBlock.getItem(slot).isEmpty())
-            return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
-        if (!level.isClientSide) {
+            return InteractionResult.TRY_WITH_EMPTY_HAND;
+        if (!level.isClientSide()) {
             ItemStack copy = player.getAbilities().instabuild ? stack.copy() : stack.split(1);
             copy.setCount(1);
             projectileBlock.setItem(slot, copy);
             projectileBlock.notifyUpdate();
         }
         level.playSound(null, pos, SoundEvents.ITEM_FRAME_ADD_ITEM, SoundSource.NEUTRAL, 1.0f, 1.0f);
-        return ItemInteractionResult.sidedSuccess(level.isClientSide);
+        return InteractionResult.SUCCESS;
 	}
 
     @Override
@@ -78,7 +78,7 @@ public abstract class InertProjectileBlock extends ProjectileBlock<AbstractBigCa
             return InteractionResult.PASS;
         if (projectileBlock.getItem(0).isEmpty())
             return InteractionResult.PASS;
-        if (!level.isClientSide) {
+        if (!level.isClientSide()) {
             ItemStack resultStack = projectileBlock.removeItem(0, 1);
             if (!player.addItem(resultStack) && !player.isCreative()) {
                 ItemEntity item = player.drop(resultStack, false);
@@ -90,7 +90,7 @@ public abstract class InertProjectileBlock extends ProjectileBlock<AbstractBigCa
             projectileBlock.notifyUpdate();
         }
         level.playSound(player, pos, SoundEvents.ITEM_FRAME_REMOVE_ITEM, SoundSource.NEUTRAL, 1.0f, 1.0f);
-        return InteractionResult.sidedSuccess(level.isClientSide);
+        return InteractionResult.SUCCESS;
     }
 
 	@Override public Class<BigCannonProjectileBlockEntity> getBlockEntityClass() { return BigCannonProjectileBlockEntity.class; }

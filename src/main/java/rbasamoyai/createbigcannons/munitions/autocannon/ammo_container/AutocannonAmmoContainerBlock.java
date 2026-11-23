@@ -86,9 +86,9 @@ public class AutocannonAmmoContainerBlock extends Block implements IWrenchable, 
 
 	@Override
 	public BlockState playerWillDestroy(Level level, BlockPos pos, BlockState state, Player player) {
-		if (!level.isClientSide && level.getBlockEntity(pos) instanceof AutocannonAmmoContainerBlockEntity be && player.isCreative() && be.canDropInCreative()) {
+		if (!level.isClientSide() && level.getBlockEntity(pos) instanceof AutocannonAmmoContainerBlockEntity be && player.isCreative() && be.canDropInCreative()) {
 			ItemStack stack = new ItemStack(this.asItem());
-			be.saveToItem(stack, level.registryAccess());
+			stack.applyComponents(be.collectComponents());
 			if (be.hasCustomName()) stack.set(DataComponents.CUSTOM_NAME, be.getCustomName());
 
 			ItemEntity itemEntity = new ItemEntity(level, (double) pos.getX() + 0.5, (double) pos.getY() + 0.5, (double) pos.getZ() + 0.5, stack);
@@ -100,19 +100,20 @@ public class AutocannonAmmoContainerBlock extends Block implements IWrenchable, 
     }
 
 	@Override
-	public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean isMoving) {
+	public void affectNeighborsAfterRemoval(BlockState state, ServerLevel level, BlockPos pos, boolean isMoving) {
+		BlockState newState = level.getBlockState(pos);
 		if (!state.is(newState.getBlock())) {
 			if (level.getBlockEntity(pos) instanceof AutocannonAmmoContainerBlockEntity) {
 				level.updateNeighbourForOutputSignal(pos, state.getBlock());
 			}
-			super.onRemove(state, level, pos, newState, isMoving);
 		}
+		super.affectNeighborsAfterRemoval(state, level, pos, isMoving);
 	}
 
 	@Override
-	public ItemStack getCloneItemStack(LevelReader level, BlockPos pos, BlockState state) {
-		ItemStack itemStack = super.getCloneItemStack(level, pos, state);
-		if (level.getBlockEntity(pos) instanceof AutocannonAmmoContainerBlockEntity be) be.saveToItem(itemStack, level.registryAccess());
+	public ItemStack getCloneItemStack(LevelReader level, BlockPos pos, BlockState state, boolean includeData) {
+		ItemStack itemStack = super.getCloneItemStack(level, pos, state, includeData);
+		if (level.getBlockEntity(pos) instanceof AutocannonAmmoContainerBlockEntity be) itemStack.applyComponents(be.collectComponents());
 		return itemStack;
 	}
 
@@ -127,13 +128,13 @@ public class AutocannonAmmoContainerBlock extends Block implements IWrenchable, 
 					buf.writeBlockPos(pos);
 				});
 			}
-			return InteractionResult.sidedSuccess(level.isClientSide);
+			return InteractionResult.SUCCESS;
 		}
 		return super.useWithoutItem(state, level, pos, player, hit);
 	}
 
 	@Override
-	public int getAnalogOutputSignal(BlockState state, Level level, BlockPos pos) {
+	public int getAnalogOutputSignal(BlockState state, Level level, BlockPos pos, Direction direction) {
 		if (!(level.getBlockEntity(pos) instanceof AutocannonAmmoContainerBlockEntity be)) return 0;
 		AutocannonAmmoType type = be.getAmmoType();
 		if (type == AutocannonAmmoType.NONE) return 0;
@@ -153,11 +154,11 @@ public class AutocannonAmmoContainerBlock extends Block implements IWrenchable, 
 	}
 
 	@Override
-	public BlockState updateShape(BlockState state, Direction face, BlockState otherState, LevelAccessor level, BlockPos pos, BlockPos otherPos) {
+	public BlockState updateShape(BlockState state, LevelReader level, net.minecraft.world.level.ScheduledTickAccess tickAccess, BlockPos pos, Direction face, BlockPos otherPos, BlockState otherState, RandomSource random) {
 		if (state.getValue(WATERLOGGED)) {
-			level.scheduleTick(pos, Fluids.WATER, Fluids.WATER.getTickDelay(level));
+			tickAccess.scheduleTick(pos, Fluids.WATER, Fluids.WATER.getTickDelay(level));
 		}
-		return super.updateShape(state, face, otherState, level, pos, otherPos);
+		return super.updateShape(state, level, tickAccess, pos, face, otherPos, otherState, random);
 	}
 
 	@Override public Class<AutocannonAmmoContainerBlockEntity> getBlockEntityClass() { return AutocannonAmmoContainerBlockEntity.class; }

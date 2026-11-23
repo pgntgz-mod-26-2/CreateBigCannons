@@ -83,13 +83,13 @@ public class SlidingBreechBlock extends DirectionalAxisKineticBlock implements I
 
 	@Override
 	public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean isMoving) {
-		if (!level.isClientSide) this.onRemoveCannon(state, level, pos, newState, isMoving);
+		if (!level.isClientSide()) this.onRemoveCannon(state, level, pos, newState, isMoving);
 		super.onRemove(state, level, pos, newState, isMoving);
 	}
 
 	@Override
 	public BlockState playerWillDestroy(Level level, BlockPos pos, BlockState state, Player player) {
-		if (!level.isClientSide) this.playerWillDestroyBigCannon(level, pos, state, player);
+		if (!level.isClientSide()) this.playerWillDestroyBigCannon(level, pos, state, player);
 		super.playerWillDestroy(level, pos, state, player);
         return state;
     }

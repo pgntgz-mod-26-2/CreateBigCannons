@@ -1,8 +1,8 @@
 package rbasamoyai.createbigcannons.effects.particles.plumes;
 
-import net.createmod.catnip.levelWrappers.WrappedClientLevel;
-import net.createmod.ponder.api.level.PonderLevel;
-import net.minecraft.client.ParticleStatus;
+import net.createmod.catnip.api.client.level.wrapper.WrappedClientLevel;
+import net.createmod.ponder.api.client.level.PonderLevel;
+import net.minecraft.server.level.ParticleStatus;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.particle.NoRenderParticle;
 import net.minecraft.client.particle.Particle;
@@ -59,11 +59,11 @@ public class AutocannonPlumeParticle extends NoRenderParticle {
 				.add(up.scale((this.random.nextDouble() - this.random.nextDouble()) * dirPerpScale))
 				.add(0, 0.02, 0);
 			// TODO revert when Create #7232 is fixed
-//			this.level.addParticle(ParticleTypes.CLOUD, true, this.x, this.y, this.z, vel.x, vel.y, vel.z);
+//			this.level.addParticle(ParticleTypes.CLOUD, true, false, this.x, this.y, this.z, vel.x, vel.y, vel.z);
 			if (this.isPonderLevel) {
 				this.level.addParticle(ParticleTypes.CLOUD, this.x, this.y, this.z, vel.x, vel.y, vel.z);
 			} else {
-				this.level.addParticle(ParticleTypes.CLOUD, true, this.x, this.y, this.z, vel.x, vel.y, vel.z);
+				this.level.addParticle(ParticleTypes.CLOUD, true, false, this.x, this.y, this.z, vel.x, vel.y, vel.z);
 			}
 		}
 		if (this.age == 0) {
@@ -72,11 +72,11 @@ public class AutocannonPlumeParticle extends NoRenderParticle {
 				double dirScale = this.scale * (0.05d + 0.01d * this.random.nextDouble());
 				Vec3 vel = this.direction.scale(dirScale);
 				// TODO revert when Create #7232 is fixed
-//				this.level.addParticle(ParticleTypes.FLAME, true, this.x, this.y, this.z, vel.x, vel.y, vel.z);
+//				this.level.addParticle(ParticleTypes.FLAME, true, false, this.x, this.y, this.z, vel.x, vel.y, vel.z);
 				if (this.isPonderLevel) {
 					this.level.addParticle(ParticleTypes.FLAME, this.x, this.y, this.z, vel.x, vel.y, vel.z);
 				} else {
-					this.level.addParticle(ParticleTypes.FLAME, true, this.x, this.y, this.z, vel.x, vel.y, vel.z);
+					this.level.addParticle(ParticleTypes.FLAME, true, false, this.x, this.y, this.z, vel.x, vel.y, vel.z);
 				}
 			}
 		}
@@ -84,7 +84,7 @@ public class AutocannonPlumeParticle extends NoRenderParticle {
 	}
 
 	public static class Provider implements ParticleProvider<AutocannonPlumeParticleData> {
-		public Particle createParticle(AutocannonPlumeParticleData data, ClientLevel level, double x, double y, double z, double dx, double dy, double dz) {
+		public Particle createParticle(AutocannonPlumeParticleData data, ClientLevel level, double x, double y, double z, double dx, double dy, double dz, net.minecraft.util.RandomSource random) {
 			return new AutocannonPlumeParticle(level, x, y, z, new Vec3(dx, dy, dz), data.scale());
 		}
 	}

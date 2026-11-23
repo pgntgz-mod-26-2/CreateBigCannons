@@ -5,8 +5,7 @@ import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import com.simibubi.create.foundation.particle.ICustomParticleData;
 
-import net.createmod.catnip.codecs.stream.CatnipStreamCodecs;
-import net.minecraft.client.particle.ParticleProvider;
+import net.createmod.catnip.api.data.codec.stream.CatnipStreamCodecs;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleType;
 import net.minecraft.network.RegistryFriendlyByteBuf;
@@ -14,8 +13,6 @@ import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
 import rbasamoyai.createbigcannons.index.CBCParticleTypes;
 
 public record SplinterBurstParticleData(BlockState blockState, int count) implements ParticleOptions,
@@ -39,12 +36,6 @@ public record SplinterBurstParticleData(BlockState blockState, int count) implem
 
     @Override public StreamCodec<? super RegistryFriendlyByteBuf, SplinterBurstParticleData> getStreamCodec() { return STREAM_CODEC; }
 
-    @OnlyIn(Dist.CLIENT)
-	@Override
-	public ParticleProvider<SplinterBurstParticleData> getFactory() {
-		return new SplinterBurstParticle.Provider();
-	}
-
-	@Override public ParticleType<?> getType() { return CBCParticleTypes.SPLINTER_BURST.get(); }
+@Override public ParticleType<?> getType() { return CBCParticleTypes.SPLINTER_BURST.get(); }
 
 }

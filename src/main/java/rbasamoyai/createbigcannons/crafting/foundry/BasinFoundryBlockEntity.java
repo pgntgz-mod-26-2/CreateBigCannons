@@ -7,7 +7,7 @@ import com.simibubi.create.content.processing.basin.BasinBlockEntity;
 import com.simibubi.create.content.processing.basin.BasinOperatingBlockEntity;
 import com.simibubi.create.content.processing.recipe.ProcessingRecipe;
 
-import net.createmod.catnip.math.VecHelper;
+import net.createmod.catnip.api.math.VecHelper;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction.Axis;
 import net.minecraft.core.HolderLookup;
@@ -42,8 +42,8 @@ public class BasinFoundryBlockEntity extends BasinOperatingBlockEntity {
 	@Override
 	protected void read(CompoundTag compound, HolderLookup.Provider registries, boolean clientPacket) {
 		super.read(compound, registries, clientPacket);
-		this.meltingTime = compound.getInt("MeltingTime");
-		this.running = compound.getBoolean("Running");
+		this.meltingTime = compound.getIntOr("MeltingTime", 0);
+		this.running = compound.getBooleanOr("Running", false);
 	}
 
 	@Override
@@ -62,7 +62,7 @@ public class BasinFoundryBlockEntity extends BasinOperatingBlockEntity {
 	@Override
 	public void tick() {
 		super.tick();
-		if (!this.getLevel().isClientSide && (this.currentRecipe == null || this.meltingTime == -1)) {
+		if (!this.getLevel().isClientSide() && (this.currentRecipe == null || this.meltingTime == -1)) {
 			--this.recipeCooldown;
 			if (this.recipeCooldown <= 0) {
 				this.running = false;
@@ -75,10 +75,10 @@ public class BasinFoundryBlockEntity extends BasinOperatingBlockEntity {
 		}
 
 		if (this.running && this.getLevel() != null) {
-			if (this.getLevel().isClientSide && this.meltingTime > 0) {
+			if (this.getLevel().isClientSide() && this.meltingTime > 0) {
 				this.renderParticles();
 			}
-			if (!this.getLevel().isClientSide && this.meltingTime <= 0) {
+			if (!this.getLevel().isClientSide() && this.meltingTime <= 0) {
 				this.meltingTime = -1;
 				this.applyBasinRecipe();
 				this.sendData();
@@ -90,19 +90,19 @@ public class BasinFoundryBlockEntity extends BasinOperatingBlockEntity {
 
 	private void renderParticles() {
 		// Code sheepishly stolen from MechanicalMixerTileEntity#spillParticle with modifications
-		float angle = this.getLevel().random.nextFloat() * 360.0f;
+		float angle = this.getLevel().getRandom().nextFloat() * 360.0f;
 		Vec3 offset = new Vec3(0, 0, 0.25f);
 		offset = VecHelper.rotate(offset, angle, Axis.Y);
 		Vec3 target = VecHelper.rotate(offset, -25, Axis.Y).add(0, .5f, 0);
 		Vec3 center = offset.add(Vec3.atBottomCenterOf(this.worldPosition));
-		target = VecHelper.offsetRandomly(target.subtract(offset), this.getLevel().random, 1 / 128f);
+		target = VecHelper.offsetRandomly(target.subtract(offset), this.getLevel().getRandom(), 1 / 128f);
 		this.getLevel().addParticle(new BlockParticleOption(ParticleTypes.BLOCK, Blocks.LAVA.defaultBlockState()), center.x, center.y + 0.3, center.z, target.x, target.y, target.z);
 	}
 
 	@Override
 	protected boolean updateBasin() {
 		if (this.running) return true;
-		if (this.getLevel() == null || this.getLevel().isClientSide) return true;
+		if (this.getLevel() == null || this.getLevel().isClientSide()) return true;
 		if (!this.getBasin().filter(BasinBlockEntity::canContinueProcessing).isPresent()) return true;
 
 		List<Recipe<?>> recipes = this.getMatchingRecipes();

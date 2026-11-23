@@ -9,7 +9,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.BlockGetter;
-import net.minecraft.world.level.GameRules;
+import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntityType;
@@ -17,7 +17,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition.Builder;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
-import net.minecraft.world.level.block.state.properties.DirectionProperty;
+import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import rbasamoyai.createbigcannons.config.CBCConfigs;
@@ -28,7 +28,7 @@ import rbasamoyai.createbigcannons.remix.ContraptionRemix;
 public class CannonLoaderBlock extends DirectionalAxisKineticBlock implements IBE<CannonLoaderBlockEntity> {
 
 	public static final BooleanProperty MOVING = BooleanProperty.create("moving");
-	public static final DirectionProperty FACING = DirectionalAxisKineticBlock.FACING;
+	public static final EnumProperty<Direction> FACING = DirectionalAxisKineticBlock.FACING;
 
 	public CannonLoaderBlock(Properties properties) {
 		super(properties);
@@ -69,7 +69,8 @@ public class CannonLoaderBlock extends DirectionalAxisKineticBlock implements IB
     }
 
 	public static void destroyExtensionPoles(Level level, BlockPos pos, BlockState state, boolean dropBlocks) {
-		dropBlocks &= level.getGameRules().getBoolean(GameRules.RULE_DOBLOCKDROPS);
+		if (level instanceof net.minecraft.server.level.ServerLevel slevel)
+			dropBlocks &= slevel.getGameRules().get(net.minecraft.world.level.gamerules.GameRules.BLOCK_DROPS);
 		Direction direction = state.getValue(FACING);
 		BlockPos loaderHead = null;
 

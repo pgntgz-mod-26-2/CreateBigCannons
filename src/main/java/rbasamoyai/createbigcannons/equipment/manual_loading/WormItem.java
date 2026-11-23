@@ -6,7 +6,7 @@ import java.util.Set;
 
 import com.simibubi.create.content.kinetics.deployer.DeployerFakePlayer;
 
-import net.createmod.catnip.nbt.NBTProcessors;
+import net.createmod.catnip.api.nbt.NBTProcessors;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
@@ -61,12 +61,12 @@ public class WormItem extends Item implements HandloadingTool {
 			BlockPos pos2 = pos1.relative(context.getClickedFace());
 			BlockEntity be1 = level.getBlockEntity(pos2);
 			if (be1 instanceof IBigCannonBlockEntity cbe1 && cbe1.canLoadBlock(info)) {
-				if (!level.isClientSide) {
+				if (!level.isClientSide()) {
 					cbe1.cannonBehavior().loadBlock(info);
 					be1.setChanged();
 				}
 			} else if (level.getBlockState(pos2).isAir()) {
-				if (!level.isClientSide) {
+				if (!level.isClientSide()) {
 					level.setBlock(pos2, info.state(), Block.UPDATE_MOVE_BY_PISTON | Block.UPDATE_ALL);
 					BlockEntity be2 = level.getBlockEntity(pos2);
 					CompoundTag tag = info.nbt();
@@ -76,21 +76,21 @@ public class WormItem extends Item implements HandloadingTool {
 						tag.putInt("x", pos2.getX());
 						tag.putInt("y", pos2.getY());
 						tag.putInt("z", pos2.getZ());
-						be2.loadWithComponents(tag, context.getLevel().registryAccess());
+						be2.loadWithComponents(net.minecraft.world.level.storage.TagValueInput.create(net.minecraft.util.ProblemReporter.DISCARDING, context.getLevel().registryAccess(), tag));
 					}
 				}
 			} else {
 				return InteractionResult.FAIL;
 			}
-			if (!level.isClientSide) {
+			if (!level.isClientSide()) {
 				cbe.cannonBehavior().removeBlock();
 				be.setChanged();
 			}
 
 			level.playSound(null, pos, SoundEvents.WOOL_BREAK, SoundSource.PLAYERS, 1, 1);
 			player.causeFoodExhaustion(CBCConfigs.server().cannons.loadingToolHungerConsumption.getF());
-			player.getCooldowns().addCooldown(this, CBCConfigs.server().cannons.loadingToolCooldown.get());
-			return InteractionResult.sidedSuccess(level.isClientSide);
+			player.getCooldowns().addCooldown(context.getItemInHand(), CBCConfigs.server().cannons.loadingToolCooldown.get());
+			return InteractionResult.SUCCESS;
 		}
 		return super.useOn(context);
 	}
@@ -115,12 +115,12 @@ public class WormItem extends Item implements HandloadingTool {
 			BlockPos pos2 = pos1.relative(face);
 			BlockEntity be1 = contraption.presentBlockEntities.get(pos2);
 			if (be1 instanceof IBigCannonBlockEntity cbe1 && cbe1.cannonBehavior().canLoadBlock(info1)) {
-				if (!level.isClientSide) {
+				if (!level.isClientSide()) {
 					cbe1.cannonBehavior().loadBlock(info1);
 					changes.add(pos2);
 				}
 			} else if (i == 0) {
-				if (!level.isClientSide) {
+				if (!level.isClientSide()) {
 					ItemStack stack = info1.state().getBlock() instanceof BigCannonMunitionBlock munition
                         ? munition.getExtractedItem(info1, level.registryAccess()) : ItemStack.EMPTY;
 					if (!player.addItem(stack) && !player.isCreative()) {
@@ -134,7 +134,7 @@ public class WormItem extends Item implements HandloadingTool {
 			} else {
 				return;
 			}
-			if (!level.isClientSide) {
+			if (!level.isClientSide()) {
 				cbe.cannonBehavior().removeBlock();
 				changes.add(pos1);
 				BigCannonBlock.writeAndSyncMultipleBlockData(changes, contraption.entity, contraption);
@@ -142,7 +142,7 @@ public class WormItem extends Item implements HandloadingTool {
 
 			level.playSound(null, player.blockPosition(), SoundEvents.WOOL_BREAK, SoundSource.PLAYERS, 1, 1);
 			player.causeFoodExhaustion(CBCConfigs.server().cannons.loadingToolHungerConsumption.getF());
-			player.getCooldowns().addCooldown(this, CBCConfigs.server().cannons.loadingToolCooldown.get());
+			player.getCooldowns().addCooldown(player.getMainHandItem(), CBCConfigs.server().cannons.loadingToolCooldown.get());
 			return;
 		}
 	}
@@ -162,9 +162,11 @@ public class WormItem extends Item implements HandloadingTool {
 	}
 
 	@Override
-	public void appendHoverText(ItemStack stack, TooltipContext ctx, List<Component> tooltip, TooltipFlag flag) {
-		super.appendHoverText(stack, ctx, tooltip, flag);
-		CBCTooltip.appendWormText(stack, ctx, tooltip, flag);
+	public void appendHoverText(ItemStack stack, TooltipContext ctx, net.minecraft.world.item.component.TooltipDisplay display, java.util.function.Consumer<Component> tooltip, TooltipFlag flag) {
+		super.appendHoverText(stack, ctx, display, tooltip, flag);
+		List<Component> lines = new java.util.ArrayList<>();
+		CBCTooltip.appendWormText(stack, ctx, lines, flag);
+		lines.forEach(tooltip);
 	}
 
 	public static int getReach() {

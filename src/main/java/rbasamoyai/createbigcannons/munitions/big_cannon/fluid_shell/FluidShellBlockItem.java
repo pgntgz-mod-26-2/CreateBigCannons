@@ -33,17 +33,20 @@ public class FluidShellBlockItem extends FuzedProjectileBlockItem {
 	}
 
 	@Override
-	public void appendHoverText(ItemStack stack, TooltipContext ctx, List<Component> tooltip, TooltipFlag flag) {
-		super.appendHoverText(stack, ctx, tooltip, flag);
+	public void appendHoverText(ItemStack stack, TooltipContext ctx, net.minecraft.world.item.component.TooltipDisplay display, java.util.function.Consumer<Component> tooltipAdder, TooltipFlag flag) {
+		super.appendHoverText(stack, ctx, display, tooltipAdder, flag);
+		java.util.List<Component> tooltip = new java.util.ArrayList<>();
         CustomData data = stack.getOrDefault(CBCDataComponents.FLUID_CONTENT, CustomData.EMPTY);
         HolderLookup.Provider registries = ctx.registries();
         if (!data.isEmpty() && registries != null) { // jank alert
-            FluidTank tank = new FluidTank(getFluidShellCapacity()).readFromNBT(registries, data.copyTag()); // It's cheaper than recreating the entire BE.
+            FluidTank tank = new FluidTank(getFluidShellCapacity());
+            rbasamoyai.createbigcannons.remix.CBCFluidHelper.readTank(tank, registries, data.copyTag()); // It's cheaper than recreating the entire BE.
             FluidStack fstack = tank.getFluid();
             IndexPlatform.addFluidShellComponents(fstack.getFluid(), fstack.getComponentsPatch(), fstack.getAmount(), tooltip);
         } else {
             IndexPlatform.addFluidShellComponents(Fluids.EMPTY, DataComponentPatch.EMPTY, 0, tooltip);
         }
+		tooltip.forEach(tooltipAdder);
 	}
 
     @Override

@@ -62,9 +62,9 @@ public class CBCClientHandlers {
 				copy.putInt("x", info.pos().getX());
 				copy.putInt("y", info.pos().getY());
 				copy.putInt("z", info.pos().getZ());
-				be.loadWithComponents(copy, registryAccess);
+				be.loadWithComponents(net.minecraft.world.level.storage.TagValueInput.create(net.minecraft.util.ProblemReporter.DISCARDING, registryAccess, copy));
                 if (rbe != null)
-                    rbe.loadWithComponents(copy, registryAccess);
+                    rbe.loadWithComponents(net.minecraft.world.level.storage.TagValueInput.create(net.minecraft.util.ProblemReporter.DISCARDING, registryAccess, copy));
 			}
 		}
         contraption.invalidateClientContraptionStructure();
@@ -90,7 +90,7 @@ public class CBCClientHandlers {
 		Entity entity = mc.level.getEntity(pkt.entityId());
 		if (entity == null) return;
 
-		entity.lerpTo(entity.getX(), entity.getY(), entity.getZ(), pkt.yRot(), pkt.xRot(), 3);
+		entity.moveOrInterpolateTo(entity.position(), pkt.yRot(), pkt.xRot());
 	}
 
 	public static void updateFluidBlob(ClientboundFluidBlobStackSyncPacket pkt) {
@@ -108,7 +108,7 @@ public class CBCClientHandlers {
 		Minecraft mc = Minecraft.getInstance();
 		if (mc.level == null || mc.player == null)
 			return;
-		Explosion explosion = switch (pkt.explosionType()) {
+		rbasamoyai.createbigcannons.remix.CustomExplosion.Impl explosion = switch (pkt.explosionType()) {
 			case SHRAPNEL -> new ShrapnelExplosion(mc.level, pkt);
 			case FLAK -> new FlakExplosion(mc.level, pkt);
 			case SMOKE -> new SmokeExplosion(mc.level, pkt);
@@ -124,7 +124,7 @@ public class CBCClientHandlers {
 		Minecraft mc = Minecraft.getInstance();
 		if (mc.level == null || mc.player == null)
 			return;
-		Explosion explosion = new FluidExplosion(mc.level, pkt);
+		rbasamoyai.createbigcannons.remix.CustomExplosion.Impl explosion = new FluidExplosion(mc.level, pkt);
 		explosion.finalizeExplosion(true);
 		mc.player.setDeltaMovement(mc.player.getDeltaMovement().add(pkt.knockbackX(), pkt.knockbackY(), pkt.knockbackZ()));
 	}
@@ -165,8 +165,7 @@ public class CBCClientHandlers {
 		Minecraft mc = Minecraft.getInstance();
 		if (mc.level == null)
 			return;
-		ClientLevelAccessor clAccessor = (ClientLevelAccessor) mc.level;
-		((CustomBlockDamageDisplay) clAccessor.getLevelRenderer()).createbigcannons$trackCustomProgress(pkt.pos(), pkt.damage());
+		((CustomBlockDamageDisplay) mc.levelRenderer).createbigcannons$trackCustomProgress(pkt.pos(), pkt.damage());
 	}
 
 	public static void playBlastSound(ClientboundBlastSoundPacket pkt) {
@@ -174,7 +173,7 @@ public class CBCClientHandlers {
 		if (mc.level == null)
 			return;
 		SoundInstance sound = new SimpleSoundInstance(pkt.sound(), pkt.source(), pkt.volume(), pkt.pitch(),
-			RandomSource.create(mc.level.random.nextLong()), pkt.x(), pkt.y(), pkt.z());
+			RandomSource.create(mc.level.getRandom().nextLong()), pkt.x(), pkt.y(), pkt.z());
 		if (CBCConfigs.client().blastSoundAirAbsorption.get())
 			sound = new AirAbsorptionWrapper(sound, pkt.airAbsorption());
 		if (!CBCConfigs.client().isInstantaneousBlastEffect() && mc.player != null) {

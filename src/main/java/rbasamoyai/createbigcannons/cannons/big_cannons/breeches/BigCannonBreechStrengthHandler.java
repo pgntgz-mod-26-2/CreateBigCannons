@@ -11,11 +11,13 @@ import it.unimi.dsi.fastutil.objects.Reference2IntOpenHashMap;
 import net.minecraft.network.PacketListener;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.FileToIdConverter;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.server.packs.resources.SimpleJsonResourceReloadListener;
+import net.minecraft.util.ExtraCodecs;
 import net.minecraft.util.GsonHelper;
 import net.minecraft.util.profiling.ProfilerFiller;
 import net.minecraft.world.entity.player.Player;
@@ -28,17 +30,16 @@ public class BigCannonBreechStrengthHandler {
 
 	private static final Map<Block, Integer> BREECH_STRENGTHS = new Reference2IntOpenHashMap<>();
 
-	public static class ReloadListener extends SimpleJsonResourceReloadListener {
-		private static final Gson GSON = new Gson();
+	public static class ReloadListener extends SimpleJsonResourceReloadListener<JsonElement> {
 		public static final ReloadListener INSTANCE = new ReloadListener();
 
-		ReloadListener() { super(GSON, "big_cannon_breech_strength"); }
+		ReloadListener() { super(ExtraCodecs.JSON, FileToIdConverter.json("big_cannon_breech_strength")); }
 
 		@Override
-		protected void apply(Map<ResourceLocation, JsonElement> map, ResourceManager resourceManager, ProfilerFiller profiler) {
+		protected void apply(Map<Identifier, JsonElement> map, ResourceManager resourceManager, ProfilerFiller profiler) {
 			BREECH_STRENGTHS.clear();
 
-			for (Map.Entry<ResourceLocation, JsonElement> entry : map.entrySet()) {
+			for (Map.Entry<Identifier, JsonElement> entry : map.entrySet()) {
 				JsonElement el = entry.getValue();
 				if (!el.isJsonObject()) continue;
 				try {
@@ -59,7 +60,7 @@ public class BigCannonBreechStrengthHandler {
 	public static void writeBuf(RegistryFriendlyByteBuf buf, ClientboundBigCannonBreechStrengthPacket pkt) {
 		buf.writeVarInt(pkt.strengths.size());
 		for (Map.Entry<Block, Integer> entry : pkt.strengths.entrySet()) {
-			buf.writeResourceLocation(CBCRegistryUtils.getBlockLocation(entry.getKey()))
+			buf.writeIdentifier(CBCRegistryUtils.getBlockLocation(entry.getKey()))
 				.writeVarInt(entry.getValue());
 		}
 	}
@@ -68,7 +69,7 @@ public class BigCannonBreechStrengthHandler {
 		int sz = buf.readVarInt();
         Map<Block, Integer> strengths = new Reference2IntOpenHashMap<>();
 		for (int i = 0; i < sz; ++i)
-			strengths.put(CBCRegistryUtils.getBlock(buf.readResourceLocation()), buf.readVarInt());
+			strengths.put(CBCRegistryUtils.getBlock(buf.readIdentifier()), buf.readVarInt());
         return new ClientboundBigCannonBreechStrengthPacket(strengths);
 	}
 

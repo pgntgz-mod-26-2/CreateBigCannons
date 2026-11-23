@@ -65,16 +65,15 @@ public class BuiltUpCannonBlock extends DirectionalBlock implements IBE<LayeredB
 		return level.getBlockEntity(pos) instanceof LayeredBigCannonBlockEntity layered ? layered.getBaseMaterial() : this.getCannonMaterial();
 	}
 
-	@SuppressWarnings("deprecation")
 	@Override
-	public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean isMoving) {
-		if (!level.isClientSide) this.onRemoveCannon(state, level, pos, newState, isMoving);
-		super.onRemove(state, level, pos, newState, isMoving);
+	protected void affectNeighborsAfterRemoval(BlockState state, net.minecraft.server.level.ServerLevel level, BlockPos pos, boolean isMoving) {
+		this.onRemoveCannon(state, level, pos, level.getBlockState(pos), isMoving);
+		super.affectNeighborsAfterRemoval(state, level, pos, isMoving);
 	}
 
 	@Override
 	public BlockState playerWillDestroy(Level level, BlockPos pos, BlockState state, Player player) {
-		if (!level.isClientSide) this.playerWillDestroyBigCannon(level, pos, state, player);
+		if (!level.isClientSide()) this.playerWillDestroyBigCannon(level, pos, state, player);
 		super.playerWillDestroy(level, pos, state, player);
         return state;
     }
@@ -123,7 +122,7 @@ public class BuiltUpCannonBlock extends DirectionalBlock implements IBE<LayeredB
 	}
 
 	@Override
-	public ItemStack getCloneItemStack(LevelReader level, BlockPos pos, BlockState state) {
+	public ItemStack getCloneItemStack(LevelReader level, BlockPos pos, BlockState state, boolean includeData) {
 		return ItemStack.EMPTY;
 	}
 

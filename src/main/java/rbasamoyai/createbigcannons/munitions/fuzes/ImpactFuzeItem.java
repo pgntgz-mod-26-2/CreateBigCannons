@@ -41,8 +41,8 @@ public class ImpactFuzeItem extends FuzeItem {
         boolean baseFuze = state.getBlock() instanceof FuzedProjectileBlock<?, ?> fuzedBlock && fuzedBlock.isBaseFuze();
         Direction shellFacing = state.getValue(FuzedProjectileBlock.FACING);
         Direction hitFace = baseFuze ? shellFacing.getOpposite() : shellFacing;
-        Vec3 hitDir = impactPos.subtract(pos.getCenter());
-        Direction closest = Direction.getNearest(hitDir.x, hitDir.y, hitDir.z);
+        Vec3 hitDir = impactPos.subtract(net.minecraft.world.phys.Vec3.atCenterOf(pos));
+        Direction closest = Direction.getApproximateNearest(hitDir.x, hitDir.y, hitDir.z);
         if (closest != hitFace)
             return false;
 
@@ -63,9 +63,11 @@ public class ImpactFuzeItem extends FuzeItem {
     }
 
     @Override
-	public void appendHoverText(ItemStack stack, TooltipContext ctx, List<Component> tooltip, TooltipFlag flag) {
-		super.appendHoverText(stack, ctx, tooltip, flag);
+	public void appendHoverText(ItemStack stack, TooltipContext ctx, net.minecraft.world.item.component.TooltipDisplay display, java.util.function.Consumer<Component> tooltipAdder, TooltipFlag flag) {
+		super.appendHoverText(stack, ctx, display, tooltipAdder, flag);
+		java.util.List<Component> tooltip = new java.util.ArrayList<>();
 		CBCTooltip.appendImpactFuzeText(stack, ctx, tooltip, flag, this.getDetonateChance(), this.getFuzeDurability());
+		tooltip.forEach(tooltipAdder);
 	}
 
 	protected float getDetonateChance() {

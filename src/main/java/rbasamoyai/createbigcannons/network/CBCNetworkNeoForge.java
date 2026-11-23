@@ -18,7 +18,8 @@ public class CBCNetworkNeoForge {
         final PayloadRegistrar registrar = evt.registrar(VERSION)
             .executesOn(HandlerThread.MAIN);
 
-        registrar.playBidirectional(CBCNeoForgePacket.TYPE, CBCNeoForgePacket.STREAM_CODEC, new MainThreadPayloadHandler<>(CBCNeoForgePacket::handlePacket));
+        MainThreadPayloadHandler<CBCNeoForgePacket> handler = new MainThreadPayloadHandler<>(CBCNeoForgePacket::handlePacket);
+        registrar.playBidirectional(CBCNeoForgePacket.TYPE, CBCNeoForgePacket.STREAM_CODEC, handler, handler);
     }
 
 }

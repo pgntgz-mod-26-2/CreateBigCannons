@@ -5,14 +5,14 @@ import com.mojang.math.Axis;
 import com.simibubi.create.AllBlocks;
 
 import mezz.jei.api.gui.drawable.IDrawable;
-import net.createmod.catnip.gui.element.GuiGameElement;
-import net.minecraft.client.gui.GuiGraphics;
+import net.createmod.catnip.api.client.gui.element.GuiGameElement;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import rbasamoyai.createbigcannons.index.CBCBlocks;
 
 public class BasinFoundryLidElement implements IDrawable {
 
 	@Override
-	public void draw(GuiGraphics graphics, int xOffset, int yOffset) {
+	public void draw(GuiGraphicsExtractor graphics, int xOffset, int yOffset) {
 		PoseStack poseStack = graphics.pose();
 		poseStack.pushPose();
 		poseStack.translate(xOffset, yOffset, 200);

@@ -20,12 +20,14 @@ public class PowderChargeItem extends BlockItem {
 	}
 
 	@Override
-	public void appendHoverText(ItemStack stack, TooltipContext ctx, List<Component> tooltipComponents, TooltipFlag isAdvanced) {
-		super.appendHoverText(stack, ctx, tooltipComponents, isAdvanced);
+	public void appendHoverText(ItemStack stack, TooltipContext ctx, net.minecraft.world.item.component.TooltipDisplay display, java.util.function.Consumer<Component> tooltipAdder, TooltipFlag isAdvanced) {
+		super.appendHoverText(stack, ctx, display, tooltipAdder, isAdvanced);
+		java.util.List<Component> tooltipComponents = new java.util.ArrayList<>();
 		CBCTooltip.appendMuzzleVelocityText(stack, ctx, tooltipComponents, isAdvanced, CBCBlocks.POWDER_CHARGE.get());
 		CBCTooltip.appendPropellantStressText(stack, ctx, tooltipComponents, isAdvanced, CBCBlocks.POWDER_CHARGE.get());
 		if (stack.getOrDefault(CBCDataComponents.DAMP, false))
 			tooltipComponents.add(Component.translatable("block." + CreateBigCannons.MOD_ID + ".propellant.tooltip.damp").withStyle(ChatFormatting.BLUE));
+		tooltipComponents.forEach(tooltipAdder);
 	}
 
 }

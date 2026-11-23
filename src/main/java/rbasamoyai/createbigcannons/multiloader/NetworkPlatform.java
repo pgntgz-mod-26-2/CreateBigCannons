@@ -13,7 +13,7 @@ public class NetworkPlatform {
 
 	@OnlyIn(Dist.CLIENT)
 	public static void sendToServer(RootPacket pkt) {
-		PacketDistributor.sendToServer(new CBCNeoForgePacket(pkt));
+		net.neoforged.neoforge.client.network.ClientPacketDistributor.sendToServer(new CBCNeoForgePacket(pkt));
 	}
 
 	public static void sendToClientPlayer(RootPacket pkt, ServerPlayer player) {

@@ -11,7 +11,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.InteractionResultHolder;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.MenuProvider;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
@@ -36,7 +36,7 @@ public class AutocannonAmmoContainerItem extends BlockItem implements MenuProvid
 
 	@Override
 	public Component getDisplayName() {
-		return this.getDescription();
+		return net.minecraft.network.chat.Component.translatable(this.getDescriptionId());
 	}
 
 	@Nullable
@@ -46,7 +46,7 @@ public class AutocannonAmmoContainerItem extends BlockItem implements MenuProvid
 	}
 
 	@Override
-	public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
+	public InteractionResult use(Level level, Player player, InteractionHand hand) {
 		if (player.mayBuild()) {
 			ItemStack stack = player.getItemInHand(hand);
 			if (player instanceof ServerPlayer splayer) {
@@ -60,7 +60,7 @@ public class AutocannonAmmoContainerItem extends BlockItem implements MenuProvid
                     ItemStack.STREAM_CODEC.encode(buf, new ItemStack(this));
 				});
 			}
-			return InteractionResultHolder.sidedSuccess(stack, level.isClientSide);
+			return InteractionResult.SUCCESS;
 		}
 		return super.use(level, player, hand);
 	}
@@ -69,7 +69,7 @@ public class AutocannonAmmoContainerItem extends BlockItem implements MenuProvid
 	public InteractionResult useOn(UseOnContext context) {
 		InteractionResult superResult = super.useOn(context);
 		if (superResult.consumesAction()) return superResult;
-		return this.use(context.getLevel(), context.getPlayer(), context.getHand()).getResult();
+		return this.use(context.getLevel(), context.getPlayer(), context.getHand());
 	}
 
 	public static ItemStack getMainAmmoStack(ItemStack container) {
@@ -159,8 +159,9 @@ public class AutocannonAmmoContainerItem extends BlockItem implements MenuProvid
 	}
 
 	@Override
-	public void appendHoverText(ItemStack stack, TooltipContext ctx, List<Component> tooltipComponents, TooltipFlag isAdvanced) {
-		super.appendHoverText(stack, ctx, tooltipComponents, isAdvanced);
+	public void appendHoverText(ItemStack stack, TooltipContext ctx, net.minecraft.world.item.component.TooltipDisplay display, java.util.function.Consumer<Component> tooltipAdder, TooltipFlag isAdvanced) {
+		super.appendHoverText(stack, ctx, display, tooltipAdder, isAdvanced);
+		java.util.List<Component> tooltipComponents = new java.util.ArrayList<>();
 		String infinity = "\u221E";
 
 		ItemStack mainAmmo = getMainAmmoStack(stack);
@@ -175,6 +176,7 @@ public class AutocannonAmmoContainerItem extends BlockItem implements MenuProvid
 		}
 		int spacingValue = getTracerSpacing(stack);
 		tooltipComponents.add(Component.translatable("block.createbigcannons.autocannon_ammo_container.tooltip.tracer_spacing", spacingValue));
+		tooltipComponents.forEach(tooltipAdder);
 	}
 
 	public boolean isCreative() {

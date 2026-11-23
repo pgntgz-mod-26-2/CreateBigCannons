@@ -24,14 +24,14 @@ file="META-INF/accesstransformer.cfg"
 [[dependencies.${mod_id}]]
 modId = "neoforge"
 type = "required"
-versionRange = "${neoforge_version}"
+versionRange = "[${neoforge_version},)"
 ordering = "NONE"
 side = "BOTH"
 
 [[dependencies.${mod_id}]]
 modId = "minecraft"
 type = "required"
-versionRange = "[${minecraft_version}]"
+versionRange = "${minecraft_version_range}"
 ordering = "NONE"
 side = "BOTH"
 
@@ -46,54 +46,5 @@ side = "BOTH"
 modId = "ritchiesprojectilelib"
 type = "required"
 versionRange="[${rpl_neoforge_version},)"
-ordering = "NONE"
-side = "BOTH"
-
-[[dependencies.${mod_id}]]
-modId = "copycats"
-type = "optional"
-versionRange = "[${copycats_version_range},)"
-ordering = "NONE"
-side = "BOTH"
-
-[[dependencies.${mod_id}]]
-modId = "framedblocks"
-type = "optional"
-versionRange = "[${framedblocks_version_range},)"
-ordering = "NONE"
-side = "BOTH"
-
-[[dependencies.${mod_id}]]
-modId = "curios"
-type = "optional"
-versionRange = "[${curios_version_range},)"
-ordering = "NONE"
-side = "BOTH"
-
-[[dependencies.${mod_id}]]
-modId = "sable"
-type = "optional"
-versionRange = "[${sable_version_range},)"
-ordering = "NONE"
-side = "BOTH"
-
-[[dependencies.${mod_id}]]
-modId = "simulated"
-type = "optional"
-versionRange = "[${simulated_version_range},)"
-ordering = "NONE"
-side = "BOTH"
-
-[[dependencies.${mod_id}]]
-modId = "aeronautics"
-type = "optional"
-versionRange = "[${simulated_version_range},)"
-ordering = "NONE"
-side = "BOTH"
-
-[[dependencies.${mod_id}]]
-modId = "offroad"
-type = "optional"
-versionRange = "[${simulated_version_range},)"
 ordering = "NONE"
 side = "BOTH"

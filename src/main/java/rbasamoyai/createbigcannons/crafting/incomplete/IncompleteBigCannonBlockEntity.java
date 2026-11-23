@@ -4,7 +4,7 @@ import java.util.List;
 
 import com.simibubi.create.api.equipment.goggles.IHaveHoveringInformation;
 
-import net.createmod.catnip.data.Iterate;
+import net.createmod.catnip.api.data.Iterate;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
@@ -41,7 +41,7 @@ public class IncompleteBigCannonBlockEntity extends BigCannonEndBlockEntity impl
 	public InteractionResult onWandUsed(UseOnContext context) {
 		if (!(this.getBlockState().getBlock() instanceof IncompleteWithItemsCannonBlock incomplete))
 			return InteractionResult.PASS;
-		if (!this.getLevel().isClientSide) {
+		if (!this.getLevel().isClientSide()) {
 			CompoundTag loadTag = this.saveWithFullMetadata(this.getLevel().registryAccess());
 			BlockState state = this.getBlockState();
 			BlockState boredState = incomplete.getCompleteBlockState(state);
@@ -49,7 +49,7 @@ public class IncompleteBigCannonBlockEntity extends BigCannonEndBlockEntity impl
 			BigCannonMaterial material = ((BigCannonBlock) state.getBlock()).getCannonMaterialInLevel(this.level, state, this.worldPosition);
 			this.level.setBlock(this.worldPosition, boredState, 11);
 			BlockEntity newBE = this.level.getBlockEntity(this.worldPosition);
-			if (newBE != null) newBE.loadWithComponents(loadTag, this.getLevel().registryAccess());
+			if (newBE != null) newBE.loadWithComponents(net.minecraft.world.level.storage.TagValueInput.create(net.minecraft.util.ProblemReporter.DISCARDING, this.getLevel().registryAccess(), loadTag));
 
 			for (Direction dir1 : Iterate.directions) {
 				if (!this.cannonBehavior().isConnectedTo(dir1)) continue;
@@ -72,7 +72,7 @@ public class IncompleteBigCannonBlockEntity extends BigCannonEndBlockEntity impl
 			}
 			this.level.playSound(null, this.worldPosition, SoundEvents.NETHERITE_BLOCK_PLACE, SoundSource.BLOCKS, 1.0f, 1.0f);
 		}
-		return InteractionResult.sidedSuccess(this.getLevel().isClientSide);
+		return InteractionResult.SUCCESS;
 	}
 
 }

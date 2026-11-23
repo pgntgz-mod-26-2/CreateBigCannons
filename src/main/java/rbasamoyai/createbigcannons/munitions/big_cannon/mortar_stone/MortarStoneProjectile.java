@@ -49,7 +49,7 @@ public class MortarStoneProjectile extends AbstractBigCannonProjectile {
         super.onImpact(hitResult, impactResult, projectileContext);
 		if (hitResult.getType() != HitResult.Type.BLOCK)
 			return false;
-        if (!this.level().isClientSide) {
+        if (!this.level().isClientSide()) {
             Vec3 hitLoc = hitResult.getLocation();
 			MortarStoneExplosion explosion = new MortarStoneExplosion(this.level(), null, this.indirectArtilleryFire(false),
 				hitLoc.x, hitLoc.y, hitLoc.z, this.getAllProperties().explosion().blockDamagePower(), this.getAllProperties().explosion().entityDamagePower(),
@@ -60,15 +60,15 @@ public class MortarStoneProjectile extends AbstractBigCannonProjectile {
     }
 
 	@Override
-    public void readAdditionalSaveData(CompoundTag tag) {
-        super.readAdditionalSaveData(tag);
-        this.tooManyCharges = tag.getBoolean("TooManyCharges");
+    public void readAdditionalSaveData(net.minecraft.world.level.storage.ValueInput input) {
+        super.readAdditionalSaveData(input);
+        this.tooManyCharges = input.getBooleanOr("TooManyCharges", false);
     }
 
     @Override
-    public void addAdditionalSaveData(CompoundTag tag) {
-        super.addAdditionalSaveData(tag);
-        tag.putBoolean("TooManyCharges", this.tooManyCharges);
+    public void addAdditionalSaveData(net.minecraft.world.level.storage.ValueOutput output) {
+        super.addAdditionalSaveData(output);
+        output.putBoolean("TooManyCharges", this.tooManyCharges);
     }
 
     @Override

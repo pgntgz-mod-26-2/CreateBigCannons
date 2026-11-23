@@ -5,7 +5,7 @@ import java.util.List;
 import com.simibubi.create.AllShapes;
 import com.simibubi.create.content.equipment.wrench.IWrenchable;
 
-import net.createmod.catnip.math.VoxelShaper;
+import net.createmod.catnip.api.math.VoxelShaper;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
@@ -104,15 +104,15 @@ public abstract class ProjectileBlock<ENTITY extends AbstractBigCannonProjectile
 	}
 
 	public AbstractBigCannonProjectile getProjectile(Level level, List<StructureBlockInfo> projectileBlocks) {
-		return this.getAssociatedEntityType().create(level);
+		return this.getAssociatedEntityType().create(level, net.minecraft.world.entity.EntitySpawnReason.TRIGGERED);
 	}
 
 	public AbstractBigCannonProjectile getProjectile(Level level, ItemStack itemStack) {
-		return this.getAssociatedEntityType().create(level);
+		return this.getAssociatedEntityType().create(level, net.minecraft.world.entity.EntitySpawnReason.TRIGGERED);
 	}
 
 	public AbstractBigCannonProjectile getProjectile(Level level, BlockPos pos, BlockState state) {
-		return this.getAssociatedEntityType().create(level);
+		return this.getAssociatedEntityType().create(level, net.minecraft.world.entity.EntitySpawnReason.TRIGGERED);
 	}
 
 	protected AbstractBigCannonProjectile spawnFromExplosion(Level level, BlockPos pos, BlockState state, Explosion explosion) {
@@ -138,7 +138,7 @@ public abstract class ProjectileBlock<ENTITY extends AbstractBigCannonProjectile
 		BlockState state = this.defaultBlockState().setValue(FACING, cannonOrientation);
         CompoundTag tag = new CompoundTag();
         ItemStack tracer = getTracerFromItemStack(stack);
-        tag.put("Tracer", tracer.saveOptional(registries));
+        tag.put("Tracer", ItemStack.OPTIONAL_CODEC.encodeStart(registries.createSerializationContext(net.minecraft.nbt.NbtOps.INSTANCE), tracer).getOrThrow());
 		return new StructureBlockInfo(localPos, state, tag);
 	}
 
@@ -146,7 +146,7 @@ public abstract class ProjectileBlock<ENTITY extends AbstractBigCannonProjectile
 	public ItemStack getExtractedItem(StructureBlockInfo info, HolderLookup.Provider registries) {
 		ItemStack stack = new ItemStack(this);
 		if (info.nbt() != null) {
-            ItemStack tracer = ItemStack.parseOptional(registries, info.nbt().getCompound("Tracer"));
+            ItemStack tracer = info.nbt().getCompound("Tracer").flatMap(t -> ItemStack.OPTIONAL_CODEC.parse(registries.createSerializationContext(net.minecraft.nbt.NbtOps.INSTANCE), t).result()).orElse(ItemStack.EMPTY);
             stack.set(CBCDataComponents.TRACER, tracer.isEmpty() ? ItemContainerContents.EMPTY : ItemContainerContents.fromItems(List.of(tracer)));
 		}
 		return stack;
@@ -177,7 +177,7 @@ public abstract class ProjectileBlock<ENTITY extends AbstractBigCannonProjectile
 		StructureBlockInfo info = blocks.get(0);
 		if (info.nbt() == null)
 			return ItemStack.EMPTY;
-        return ItemStack.parseOptional(registries, info.nbt().getCompound("Tracer"));
+        return info.nbt().getCompound("Tracer").flatMap(t -> ItemStack.OPTIONAL_CODEC.parse(registries.createSerializationContext(net.minecraft.nbt.NbtOps.INSTANCE), t).result()).orElse(ItemStack.EMPTY);
 	}
 
 	public static ItemStack getTracerFromBlock(Level level, BlockPos pos, BlockState state) {
@@ -186,13 +186,13 @@ public abstract class ProjectileBlock<ENTITY extends AbstractBigCannonProjectile
 
 	@Override
 	public void createbigcannons$onBlockExplode(Level level, BlockPos pos, BlockState state, Explosion explosion) {
-		if (level.isClientSide || !CBCConfigs.server().munitions.munitionBlocksCanExplode.get())
+		if (level.isClientSide() || !CBCConfigs.server().munitions.munitionBlocksCanExplode.get())
 			return;
 		Vec3 entityPos = Vec3.atCenterOf(pos);
 		AbstractBigCannonProjectile projectile = this.spawnFromExplosion(level, pos, state, explosion);
 		projectile.setPos(entityPos);
 		// Taken from PrimedTnt#<init>
-		double d = level.random.nextDouble() * (float) (Math.PI * 2);
+		double d = level.getRandom().nextDouble() * (float) (Math.PI * 2);
 		projectile.setDeltaMovement(-Math.sin(d) * 0.02, 0.2F, -Math.cos(d) * 0.02);
 		level.addFreshEntity(projectile);
 	}
@@ -203,14 +203,14 @@ public abstract class ProjectileBlock<ENTITY extends AbstractBigCannonProjectile
 	}
 
     @Override
-    public void onBlockExploded(BlockState state, Level level, BlockPos pos, Explosion explosion) {
+    public void onBlockExploded(BlockState state, net.minecraft.server.level.ServerLevel level, BlockPos pos, Explosion explosion) {
         this.createbigcannons$onBlockExplode(level, pos, state, explosion);
         super.onBlockExploded(state, level, pos, explosion);
     }
 
     @Override
-    public ItemStack getCloneItemStack(LevelReader level, BlockPos pos, BlockState state) {
-        ItemStack item = super.getCloneItemStack(level, pos, state);
+    public ItemStack getCloneItemStack(LevelReader level, BlockPos pos, BlockState state, boolean includeData) {
+        ItemStack item = super.getCloneItemStack(level, pos, state, includeData);
         if (level.getBlockEntity(pos) instanceof BigCannonProjectileBlockEntity be) {
             ItemStack tracer = be.getTracer();
             item.set(CBCDataComponents.TRACER, tracer.isEmpty() ? ItemContainerContents.EMPTY : ItemContainerContents.fromItems(List.of(tracer)));

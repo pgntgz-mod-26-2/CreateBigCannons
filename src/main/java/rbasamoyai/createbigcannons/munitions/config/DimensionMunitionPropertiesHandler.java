@@ -11,7 +11,7 @@ import net.minecraft.network.PacketListener;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.packs.resources.ResourceManager;
@@ -28,25 +28,23 @@ public class DimensionMunitionPropertiesHandler {
     public static Map<ResourceKey<Level>, DimensionMunitionProperties> DIMENSIONS = new HashMap<>();
 	private static final DimensionMunitionProperties DEFAULT = new DimensionMunitionProperties(1, 1);
 
-    public static class ReloadListener extends SimpleJsonResourceReloadListener {
-
-        private static final Gson GSON = new Gson();
+    public static class ReloadListener extends SimpleJsonResourceReloadListener<JsonElement> {
 
         public static final ReloadListener INSTANCE = new ReloadListener();
 
         protected ReloadListener() {
-            super(GSON, "dimension_munition_properties");
+            super(net.minecraft.util.ExtraCodecs.JSON, net.minecraft.resources.FileToIdConverter.json("dimension_munition_properties"));
         }
 
         @Override
-        protected void apply(Map<ResourceLocation, JsonElement> map, ResourceManager resourceManager, ProfilerFiller profiler) {
+        protected void apply(Map<Identifier, JsonElement> map, ResourceManager resourceManager, ProfilerFiller profiler) {
             DIMENSIONS.clear();
 
-            for (Map.Entry<ResourceLocation, JsonElement> entry : map.entrySet()) {
+            for (Map.Entry<Identifier, JsonElement> entry : map.entrySet()) {
                 JsonElement element = entry.getValue();
                 if (!element.isJsonObject()) continue;
 				try {
-					ResourceLocation entityLoc = entry.getKey();
+					Identifier entityLoc = entry.getKey();
 					ResourceKey<Level> dimension = ResourceKey.create(CBCRegistryUtils.getDimensionRegistryKey(), entry.getKey());
 					DimensionMunitionProperties properties = DimensionMunitionProperties.fromJson(element.getAsJsonObject(), entityLoc.toString());
 					DIMENSIONS.put(dimension, properties);
@@ -63,7 +61,7 @@ public class DimensionMunitionPropertiesHandler {
 	public static void writeBuf(RegistryFriendlyByteBuf buf, ClientboundSyncDimensionMunitionPropertiesPacket pkt) {
 		buf.writeVarInt(pkt.dimensions.size());
 		for (Map.Entry<ResourceKey<Level>, DimensionMunitionProperties> entry : pkt.dimensions.entrySet()) {
-			buf.writeResourceLocation(entry.getKey().location());
+			buf.writeIdentifier(entry.getKey().identifier());
 			entry.getValue().toNetwork(buf);
 		}
 	}
@@ -72,7 +70,7 @@ public class DimensionMunitionPropertiesHandler {
 		int sz = buf.readVarInt();
         Map<ResourceKey<Level>, DimensionMunitionProperties> dimensions = new HashMap<>();
 		for (int i = 0; i < sz; ++i) {
-			ResourceLocation loc = buf.readResourceLocation();
+			Identifier loc = buf.readIdentifier();
 			ResourceKey<Level> key = ResourceKey.create(CBCRegistryUtils.getDimensionRegistryKey(), loc);
 			DimensionMunitionProperties properties = DimensionMunitionProperties.fromNetwork(buf);
             dimensions.put(key, properties);

@@ -20,12 +20,7 @@ import net.neoforged.neoforge.registries.RegistryBuilder;
 import rbasamoyai.createbigcannons.base.CBCRegistries;
 import rbasamoyai.createbigcannons.block_armor_properties.BlockArmorInspectionToolItem;
 import rbasamoyai.createbigcannons.cannon_control.config.DefaultCannonMountPropertiesSerializers;
-import rbasamoyai.createbigcannons.compat.copycats.CopycatsCompat;
 import rbasamoyai.createbigcannons.compat.create.DefaultCreateCompat;
-import rbasamoyai.createbigcannons.compat.curios.CBCCuriosIntegration;
-import rbasamoyai.createbigcannons.compat.framedblocks.FramedBlocksCompat;
-import rbasamoyai.createbigcannons.compat.sable.SableCompat;
-import rbasamoyai.createbigcannons.compat.simulated.SimulatedCompat;
 import rbasamoyai.createbigcannons.config.CBCConfigs;
 import rbasamoyai.createbigcannons.crafting.BlockRecipeSerializer;
 import rbasamoyai.createbigcannons.crafting.BlockRecipeType;
@@ -68,9 +63,6 @@ public class CreateBigCannonsNeoForge {
 
         CBCCommonNeoForgeEvents.register(modEventBus, forgeEventBus);
 
-		CBCModsNeoForge.CURIOS.executeIfInstalled(() -> () -> CBCCuriosIntegration.init(modEventBus, forgeEventBus));
-        CBCModsNeoForge.SABLE.executeIfInstalled(() -> () -> SableCompat.onModCtor(modEventBus, forgeEventBus));
-        CBCModsNeoForge.SIMULATED.executeIfInstalled(() -> () -> SimulatedCompat.onModCtor(modEventBus, forgeEventBus));
     }
 
     private void onCommonSetup(FMLCommonSetupEvent event) {
@@ -82,9 +74,6 @@ public class CreateBigCannonsNeoForge {
 		CreateBigCannons.onCommonSetup();
 		DefaultCreateCompat.init();
 		DefaultCannonMountPropertiesSerializers.init();
-		CBCModsNeoForge.COPYCATS.executeIfInstalled(() -> () -> CopycatsCompat.init(CBCModsNeoForge.COPYCATS::getBlock));
-		CBCModsNeoForge.FRAMEDBLOCKS.executeIfInstalled(() -> () -> FramedBlocksCompat.init());
-        CBCModsNeoForge.SABLE.executeIfInstalled(() -> () -> SableCompat.onCommonSetup());
     }
 
     private void onNewRegistry(NewRegistryEvent evt) {
@@ -109,10 +98,11 @@ public class CreateBigCannonsNeoForge {
 			BlockRecipeType.register();
 		} else if (CBCRegistries.CANNON_CAST_SHAPES.equals(key)) {
 			CannonCastShape.register();
+		} else if (Registries.DATA_COMPONENT_TYPE.equals(key)) {
+			CBCDataComponents.init();
 		}
         CBCContraptionTypes.init();
         CBCArmInteractionPointTypes.init();
-        CBCDataComponents.init();
 	}
 
     private void onRegisterSounds(RegisterEvent event) {

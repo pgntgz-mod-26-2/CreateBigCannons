@@ -10,8 +10,8 @@ import com.simibubi.create.foundation.blockEntity.behaviour.BlockEntityBehaviour
 import com.simibubi.create.foundation.blockEntity.behaviour.ValueSettingsBehaviour;
 import com.simibubi.create.foundation.blockEntity.behaviour.ValueSettingsPacket;
 
-import net.createmod.catnip.codecs.stream.CatnipStreamCodecBuilders;
-import net.createmod.catnip.codecs.stream.CatnipStreamCodecs;
+import net.createmod.catnip.api.data.codec.stream.CatnipStreamCodecBuilders;
+import net.createmod.catnip.api.data.codec.stream.CatnipStreamCodecs;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.PacketListener;
@@ -50,7 +50,7 @@ public record ServerboundSetFixedCannonMountValuePacket(BlockPos pos, int row, i
         if (player == null)
             return;
         Level level = player.level();
-        if (!level.isLoaded(this.pos) || !player.canInteractWithBlock(this.pos, 20))
+        if (!level.isLoaded(this.pos) || !player.isWithinBlockInteractionRange(this.pos, 20))
             return;
         BlockEntity blockEntity = level.getBlockEntity(this.pos);
         if (!(blockEntity instanceof FixedCannonMountBlockEntity mount))

@@ -32,16 +32,15 @@ public abstract class BigCannonBaseBlock extends DirectionalBlock implements Big
 	@Override public BigCannonMaterial getCannonMaterial() { return this.material; }
 	@Override public Direction getFacing(BlockState state) { return state.getValue(FACING); }
 
-	@SuppressWarnings("deprecation")
 	@Override
-	public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean isMoving) {
-		if (!level.isClientSide) this.onRemoveCannon(state, level, pos, newState, isMoving);
-		super.onRemove(state, level, pos, newState, isMoving);
+	protected void affectNeighborsAfterRemoval(BlockState state, net.minecraft.server.level.ServerLevel level, BlockPos pos, boolean isMoving) {
+		this.onRemoveCannon(state, level, pos, level.getBlockState(pos), isMoving);
+		super.affectNeighborsAfterRemoval(state, level, pos, isMoving);
 	}
 
 	@Override
 	public BlockState playerWillDestroy(Level level, BlockPos pos, BlockState state, Player player) {
-		if (!level.isClientSide) this.playerWillDestroyBigCannon(level, pos, state, player);
+		if (!level.isClientSide()) this.playerWillDestroyBigCannon(level, pos, state, player);
 		super.playerWillDestroy(level, pos, state, player);
         return state;
     }

@@ -5,14 +5,11 @@ import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import com.simibubi.create.foundation.particle.ICustomParticleDataWithSprite;
 
-import net.minecraft.client.particle.ParticleEngine;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleType;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
 import rbasamoyai.createbigcannons.index.CBCParticleTypes;
 
 public record FlakSmokeParticleData(int lifetime, float scale) implements ParticleOptions, ICustomParticleDataWithSprite<FlakSmokeParticleData> {
@@ -38,13 +35,7 @@ public record FlakSmokeParticleData(int lifetime, float scale) implements Partic
 
     @Override public StreamCodec<? super RegistryFriendlyByteBuf, FlakSmokeParticleData> getStreamCodec() { return STREAM_CODEC; }
 
-    @OnlyIn(Dist.CLIENT)
-	@Override
-	public ParticleEngine.SpriteParticleRegistration<FlakSmokeParticleData> getMetaFactory() {
-		return FlakSmokeParticle.Provider::new;
-	}
-
-	@Override
+@Override
 	public ParticleType<?> getType() {
 		return CBCParticleTypes.FLAK_SMOKE.get();
 	}

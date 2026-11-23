@@ -17,7 +17,7 @@ public class TracerApplicationRecipe extends CustomRecipe {
 
 	public TracerApplicationRecipe() { this(CraftingBookCategory.MISC); }
 
-    public TracerApplicationRecipe(CraftingBookCategory cat) { super(cat); }
+    public TracerApplicationRecipe(CraftingBookCategory cat) { super(); }
 
 	@Override
 	public boolean matches(CraftingInput input, Level level) {
@@ -45,7 +45,7 @@ public class TracerApplicationRecipe extends CustomRecipe {
 	}
 
 	@Override
-	public ItemStack assemble(CraftingInput input, HolderLookup.Provider access) {
+	public ItemStack assemble(CraftingInput input) {
 		ItemStack round = ItemStack.EMPTY;
 		ItemStack tracer = ItemStack.EMPTY;
 
@@ -74,6 +74,7 @@ public class TracerApplicationRecipe extends CustomRecipe {
 		return result;
 	}
 
-	@Override public boolean canCraftInDimensions(int width, int height) { return width * height >= 2; }
-	@Override public RecipeSerializer<?> getSerializer() { return CBCRecipeTypes.TRACER_APPLICATION.getSerializer(); }
+	public boolean canCraftInDimensions(int width, int height) { return width * height >= 2; }
+	@SuppressWarnings("unchecked")
+	@Override public RecipeSerializer<TracerApplicationRecipe> getSerializer() { return (RecipeSerializer<TracerApplicationRecipe>) CBCRecipeTypes.TRACER_APPLICATION.getSerializer(); }
 }

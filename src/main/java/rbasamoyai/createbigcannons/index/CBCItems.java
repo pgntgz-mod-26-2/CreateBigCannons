@@ -9,7 +9,7 @@ import com.simibubi.create.foundation.data.CreateRegistrate;
 import com.simibubi.create.foundation.data.recipe.CommonMetal;
 import com.tterrag.registrate.util.entry.ItemEntry;
 
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.entity.EquipmentSlotGroup;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
@@ -27,7 +27,6 @@ import rbasamoyai.createbigcannons.crafting.welding.CannonWelderItem;
 import rbasamoyai.createbigcannons.datagen.CBCCommonMetal;
 import rbasamoyai.createbigcannons.datagen.assets.CBCBuilderTransformers;
 import rbasamoyai.createbigcannons.equipment.gas_mask.GasMaskItem;
-import rbasamoyai.createbigcannons.equipment.gas_mask.GasMaskModel;
 import rbasamoyai.createbigcannons.equipment.manual_loading.RamRodItem;
 import rbasamoyai.createbigcannons.equipment.manual_loading.WormItem;
 import rbasamoyai.createbigcannons.munitions.autocannon.AutocannonCartridgeItem;
@@ -145,12 +144,10 @@ public class CBCItems {
 
 	EMPTY_AUTOCANNON_CARTRIDGE = REGISTRATE.item("empty_autocannon_cartridge", Item::new)
 		.tag(CBCTags.CBCItemTags.SPENT_AUTOCANNON_CASINGS)
-		.model((c, p) -> {})
 		.register(),
 
 	FILLED_AUTOCANNON_CARTRIDGE = REGISTRATE
 		.item("filled_autocannon_cartridge", Item::new)
-		.model((c, p) -> {})
 		.register(),
 
 	PAIR_OF_CANNON_WHEELS = REGISTRATE
@@ -159,7 +156,6 @@ public class CBCItems {
 		.register(),
 
 	BIG_CARTRIDGE_SHEET = REGISTRATE.item("big_cartridge_sheet", Item::new)
-		.model((c, p) -> {})
 		.register(),
 
 	GUNCOTTON = REGISTRATE.item("guncotton", Item::new)
@@ -191,25 +187,20 @@ public class CBCItems {
 			.register(),
 
 	PARTIALLY_FORMED_AUTOCANNON_CARTRIDGE = REGISTRATE.item("partially_formed_autocannon_cartridge", SequencedAssemblyItem::new)
-		.model((c, p) -> {})
 		.register(),
 
 	PARTIALLY_FILLED_AUTOCANNON_CARTRIDGE = REGISTRATE.item("partially_filled_autocannon_cartridge", SequencedAssemblyItem::new)
-		.model((c, p) -> p.withExistingParent(c.getName(), CreateBigCannons.resource("item/filled_autocannon_cartridge")))
 		.register(),
 
 	PARTIALLY_FORMED_BIG_CARTRIDGE = REGISTRATE.item("partially_formed_big_cartridge", SequencedAssemblyItem::new)
-		.model((c, p) -> {})
 		.register(),
 
 	PARTIALLY_ASSEMBLED_MACHINE_GUN_ROUND = REGISTRATE.item("partially_assembled_machine_gun_round", SequencedAssemblyItem::new)
-		.model((c, p) -> p.withExistingParent(c.getName(), CreateBigCannons.resource("item/empty_machine_gun_round")))
 		.register();
 
 	public static final ItemEntry<AutocannonCartridgeItem> AUTOCANNON_CARTRIDGE = REGISTRATE
 		.item("autocannon_cartridge", AutocannonCartridgeItem::new)
 		.tag(CBCTags.CBCItemTags.AUTOCANNON_CARTRIDGES)
-		.model((c, p) -> {})
 		.register();
 
 	public static final ItemEntry<APAutocannonRoundItem> AP_AUTOCANNON_ROUND = REGISTRATE
@@ -242,10 +233,9 @@ public class CBCItems {
                     EquipmentSlotGroup.MAINHAND)
                 .add(
                     Attributes.ATTACK_KNOCKBACK,
-                    new AttributeModifier(Attributes.ATTACK_KNOCKBACK.unwrapKey().get().location(), 2.5d, AttributeModifier.Operation.ADD_VALUE),
+                    new AttributeModifier(Attributes.ATTACK_KNOCKBACK.unwrapKey().get().identifier(), 2.5d, AttributeModifier.Operation.ADD_VALUE),
                     EquipmentSlotGroup.MAINHAND)
                 .build()))
-		.model((c, p) -> {})
 		.register();
 
 	public static final ItemEntry<WormItem> WORM = REGISTRATE
@@ -261,7 +251,6 @@ public class CBCItems {
                     new AttributeModifier(BASE_ATTACK_SPEED_ID, -3.0d, AttributeModifier.Operation.ADD_VALUE),
                     EquipmentSlotGroup.MAINHAND)
                 .build()))
-		.model((c, p) -> {})
 		.register();
 
 	public static final ItemEntry<QuickfiringMechanismItem> QUICKFIRING_MECHANISM = REGISTRATE
@@ -273,13 +262,11 @@ public class CBCItems {
 		.item("cannon_crafting_wand", CannonCraftingWandItem::new)
 		.properties(p -> p.stacksTo(1))
 		.properties(p -> p.rarity(Rarity.EPIC))
-		.model((c, p) -> {})
 		.register();
 
 	public static final ItemEntry<CannonWelderItem> CANNON_WELDER = REGISTRATE
 		.item("cannon_welder", CannonWelderItem::new)
 		.properties(p -> p.durability(64))
-		.model((c, p) -> {})
 		.register();
 
 	public static final ItemEntry<BlockArmorInspectionToolItem> BLOCK_ARMOR_INSPECTION_TOOL = REGISTRATE
@@ -290,13 +277,12 @@ public class CBCItems {
 	public static final ItemEntry<GasMaskItem> GAS_MASK = REGISTRATE
 		.item("gas_mask", GasMaskItem::new)
 		.properties(p -> p.stacksTo(1))
-		.onRegister(CreateRegistrate.itemModel(() -> GasMaskModel::new))
 		.tag(CBCTags.CBCItemTags.GAS_MASKS)
 		.register();
 
 	public static void register() {
 	}
 
-	public static TagKey<Item> tag(ResourceLocation loc) { return CBCRegistryUtils.createItemTag(loc); }
+	public static TagKey<Item> tag(Identifier loc) { return CBCRegistryUtils.createItemTag(loc); }
 
 }

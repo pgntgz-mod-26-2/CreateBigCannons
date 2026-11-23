@@ -11,7 +11,7 @@ import com.simibubi.create.AllKeys;
 import com.simibubi.create.foundation.blockEntity.behaviour.ValueSettingsBehaviour;
 import com.simibubi.create.foundation.blockEntity.behaviour.ValueSettingsClient;
 
-import net.createmod.catnip.platform.services.NetworkHelper;
+import net.createmod.catnip.api.client.network.ClientNetworkHelper;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -33,7 +33,7 @@ public class ValueSettingsClientMixin {
     @Shadow public InteractionHand interactHeldHand;
     @Shadow public Direction interactHeldFace;
 
-	@WrapOperation(method = "tick", at = @At(value = "INVOKE", target = "Lnet/createmod/catnip/gui/ScreenOpener;open(Lnet/minecraft/client/gui/screens/Screen;)V"))
+	@WrapOperation(method = "tick", at = @At(value = "INVOKE", target = "Lnet/createmod/catnip/api/client/gui/ScreenOpener;open(Lnet/minecraft/client/gui/screens/Screen;)V"))
 	private void createbigcannons$tick$openScreen(Screen screen, Operation<Void> original, @Local ValueSettingsBehaviour valueSettingBehaviour,
 												  @Local Player player, @Local BlockHitResult blockHitResult) {
 		if (valueSettingBehaviour instanceof FixedCannonMountScrollValueBehaviour fixedMountBehaviour) {
@@ -44,8 +44,8 @@ public class ValueSettingsClientMixin {
 		original.call(screen);
 	}
 
-    @WrapOperation(method = "tick", at = @At(value = "INVOKE", target = "Lnet/createmod/catnip/platform/services/NetworkHelper;sendToServer(Lnet/minecraft/network/protocol/common/custom/CustomPacketPayload;)V"), remap = false)
-    private void createbigcannons$tick$cancelPacket(NetworkHelper instance, CustomPacketPayload message, Operation<Void> original, @Local ValueSettingsBehaviour valueSettingBehaviour, @Local HitResult hitResult) {
+    @WrapOperation(method = "tick", at = @At(value = "INVOKE", target = "Lnet/createmod/catnip/api/client/network/ClientNetworkHelper;sendToServer(Lnet/minecraft/network/protocol/common/custom/CustomPacketPayload;)V"), remap = false)
+    private void createbigcannons$tick$cancelPacket(ClientNetworkHelper instance, CustomPacketPayload message, Operation<Void> original, @Local ValueSettingsBehaviour valueSettingBehaviour, @Local HitResult hitResult) {
         if (valueSettingBehaviour instanceof FixedCannonMountBlockEntity.FixedCannonMountScrollValueBehaviour fixedMountBehaviour && hitResult instanceof BlockHitResult blockHitResult) {
             NetworkPlatform.sendToServer(new ServerboundSetFixedCannonMountValuePacket(this.interactHeldPos, 0, 0,
                 this.interactHeldHand, blockHitResult, this.interactHeldFace, AllKeys.ctrlDown(), fixedMountBehaviour.setsPitch()));

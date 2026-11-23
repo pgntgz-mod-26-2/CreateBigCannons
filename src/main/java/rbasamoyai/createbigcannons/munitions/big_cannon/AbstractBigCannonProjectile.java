@@ -60,28 +60,28 @@ public abstract class AbstractBigCannonProjectile extends AbstractCannonProjecti
 
 	@Override
 	public void tick() {
-		ChunkPos cpos = new ChunkPos(this.blockPosition());
-		if (this.level().isClientSide || this.level().hasChunk(cpos.x, cpos.z)) {
+		ChunkPos cpos = ChunkPos.containing(this.blockPosition());
+		if (this.level().isClientSide() || this.level().hasChunk(cpos.x(), cpos.z())) {
 			Vec3 oldPos = this.position();
 			super.tick();
 			if (!this.isInGround()) {
 				TrailType trailType = CBCConfigs.server().munitions.bigCannonTrailType.get();
 				if (trailType != TrailType.NONE) {
-					int lifetime = trailType == TrailType.SHORT ? 100 : 280 + this.level().random.nextInt(50);
+					int lifetime = trailType == TrailType.SHORT ? 100 : 280 + this.level().getRandom().nextInt(50);
 					ParticleOptions options = new TrailSmokeParticleData(lifetime);
 					for (int i = 0; i < 10; ++i) {
 						double partial = i * 0.1f;
 						double dx = Mth.lerp(partial, this.xOld, this.getX());
 						double dy = Mth.lerp(partial, this.yOld, this.getY());
 						double dz = Mth.lerp(partial, this.zOld, this.getZ());
-						double sx = this.level().random.nextDouble() * 0.004d - 0.002d;
-						double sy = this.level().random.nextDouble() * 0.004d - 0.002d;
-						double sz = this.level().random.nextDouble() * 0.004d - 0.002d;
+						double sx = this.level().getRandom().nextDouble() * 0.004d - 0.002d;
+						double sy = this.level().getRandom().nextDouble() * 0.004d - 0.002d;
+						double sz = this.level().getRandom().nextDouble() * 0.004d - 0.002d;
 						this.level().addAlwaysVisibleParticle(options, true, dx, dy, dz, sx, sy, sz);
 					}
 				}
 				Vec3 newPos = this.position();
-				if (this.level().isClientSide && this.localSoundCooldown == 0) {
+				if (this.level().isClientSide() && this.localSoundCooldown == 0) {
 					Vec3 displacement = newPos.subtract(oldPos);
 					double dispLen = displacement.length();
 					Vec3 originPos = newPos.subtract(displacement.scale(0.5));
@@ -112,15 +112,18 @@ public abstract class AbstractBigCannonProjectile extends AbstractCannonProjecti
 	public ItemStack getTracer() { return this.entityData.get(TRACER); }
 
 	@Override
-    public void addAdditionalSaveData(CompoundTag tag) {
-		super.addAdditionalSaveData(tag);
-        tag.put("Tracer", this.getTracer().saveOptional(this.level().registryAccess()));
+    public void addAdditionalSaveData(net.minecraft.world.level.storage.ValueOutput output) {
+		super.addAdditionalSaveData(output);
+		ItemStack tracer = this.getTracer();
+		if (!tracer.isEmpty()) {
+			output.store("Tracer", ItemStack.CODEC, tracer);
+		}
 	}
 
 	@Override
-    public void readAdditionalSaveData(CompoundTag tag) {
-		super.readAdditionalSaveData(tag);
-		this.setTracer(ItemStack.parseOptional(this.level().registryAccess(), tag.getCompound("Tracer")));
+    public void readAdditionalSaveData(net.minecraft.world.level.storage.ValueInput input) {
+		super.readAdditionalSaveData(input);
+		this.setTracer(input.read("Tracer", ItemStack.CODEC).orElse(ItemStack.EMPTY));
 	}
 
 	@Override
@@ -187,7 +190,7 @@ public abstract class AbstractBigCannonProjectile extends AbstractCannonProjecti
 		ImpactResult.KinematicOutcome outcome;
 		if (surfaceImpact && canBounce && this.level().getRandom().nextDouble() < bounceChance) {
 			outcome = ImpactResult.KinematicOutcome.BOUNCE;
-		} else if (blockBroken && !this.level().isClientSide) {
+		} else if (blockBroken && !this.level().isClientSide()) {
 			outcome = ImpactResult.KinematicOutcome.PENETRATE;
 		} else {
 			outcome = ImpactResult.KinematicOutcome.STOP;
@@ -196,7 +199,7 @@ public abstract class AbstractBigCannonProjectile extends AbstractCannonProjecti
 		float durabilityPenalty = ((float) Math.max(0, hardnessPenalty) + 1) * (float) toughness / (float) incidentVel;
 
 		state.onProjectileHit(this.level(), state, blockHitResult, this);
-		if (!this.level().isClientSide) {
+		if (!this.level().isClientSide()) {
 			boolean bounced = outcome == ImpactResult.KinematicOutcome.BOUNCE;
 			Vec3 effectNormal;
 			if (bounced) {
@@ -222,19 +225,19 @@ public abstract class AbstractBigCannonProjectile extends AbstractCannonProjecti
 		} else {
 			if (outcome == ImpactResult.KinematicOutcome.STOP) {
 				this.setProjectileMass(0);
-                if (!this.level().isClientSide)
+                if (!this.level().isClientSide())
                     this.impactPos = blockHitResult.getBlockPos();
 			} else {
 				this.setProjectileMass(incidentVel < 1e-4d ? 0 : Math.max(this.getProjectileMass() - durabilityPenalty / 2f, 0));
 			}
 			Vec3 spallLoc = hitLoc.add(curVel.normalize().scale(2));
-			if (!this.level().isClientSide) {
+			if (!this.level().isClientSide()) {
 				ImpactExplosion explosion = new ImpactExplosion(this.level(), this, this.indirectArtilleryFire(false),
                     spallLoc.x, spallLoc.y, spallLoc.z, 2, 2, Explosion.BlockInteraction.KEEP);
 				CreateBigCannons.handleCustomExplosion(this.level(), explosion);
 			}
 			SoundType sound = state.getSoundType();
-			if (!this.level().isClientSide)
+			if (!this.level().isClientSide())
 				this.level().playSound(null, spallLoc.x, spallLoc.y, spallLoc.z, sound.getBreakSound(), SoundSource.BLOCKS,
 					sound.getVolume(), sound.getPitch());
 		}
@@ -245,7 +248,7 @@ public abstract class AbstractBigCannonProjectile extends AbstractCannonProjecti
 
 	@Override
 	protected DamageSource getEntityDamage(Entity entity) {
-		return new CannonDamageSource(CannonDamageSource.getDamageRegistry(this.level()).getHolderOrThrow(CBCDamageTypes.BIG_CANNON_PROJECTILE), this.getDamageProperties().ignoresEntityArmor());
+		return new CannonDamageSource(CannonDamageSource.getDamageRegistry(this.level()).getOrThrow(CBCDamageTypes.BIG_CANNON_PROJECTILE), this.getDamageProperties().ignoresEntityArmor());
 	}
 
 	public float addedChargePower() { return this.getBigCannonProjectileProperties().addedChargePower(); }

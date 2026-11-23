@@ -7,7 +7,7 @@ import com.simibubi.create.AllShapes;
 import com.simibubi.create.content.equipment.wrench.IWrenchable;
 import com.simibubi.create.foundation.block.IBE;
 
-import net.createmod.catnip.math.VoxelShaper;
+import net.createmod.catnip.api.math.VoxelShaper;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
@@ -17,7 +17,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.stats.Stats;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.ItemInteractionResult;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.Projectile;
@@ -152,7 +152,7 @@ public class BigCartridgeBlock extends DirectionalBlock implements IWrenchable, 
 		}
 		ItemStack itemStack = context.getItemInHand();
 		boolean waterlogged = context.getLevel().getFluidState(context.getClickedPos()).getType() == Fluids.WATER;
-		boolean damp = (itemStack.getOrDefault(CBCDataComponents.DAMP, false) || waterlogged) && !context.getLevel().dimensionType().ultraWarm();
+		boolean damp = (itemStack.getOrDefault(CBCDataComponents.DAMP, false) || waterlogged) && context.getLevel().dimension() != Level.NETHER;
 		return this.defaultBlockState()
 			.setValue(FILLED, BigCartridgeBlockItem.getPower(itemStack) > 0)
 			.setValue(DAMP, damp)
@@ -170,7 +170,7 @@ public class BigCartridgeBlock extends DirectionalBlock implements IWrenchable, 
 	}
 
 	public static float getPowerFromData(StructureBlockInfo data) {
-		return data.nbt() == null ? 0 : data.nbt().getInt("Power");
+		return data.nbt() == null ? 0 : data.nbt().getIntOr("Power", 0);
 	}
 
 	public float getPowerMultiplier(StructureBlockInfo data) {
@@ -284,7 +284,7 @@ public class BigCartridgeBlock extends DirectionalBlock implements IWrenchable, 
 
 	@Override
 	public void createbigcannons$onBlockExplode(Level level, BlockPos pos, BlockState state, Explosion explosion) {
-		if (!level.isClientSide && !BigCannonMunitionBlock.doesntIgnite(state))
+		if (!level.isClientSide() && !BigCannonMunitionBlock.doesntIgnite(state))
 			this.spawnPrimedPropellant(level, pos, state);
 	}
 
@@ -299,7 +299,7 @@ public class BigCartridgeBlock extends DirectionalBlock implements IWrenchable, 
 
 	// Adapted from TntBlock#use
 	@Override
-	public ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hitResult) {
+	public InteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hitResult) {
 		if (!PowderChargeBlock.isPropellantIgniter(stack, player) || BigCannonMunitionBlock.doesntIgnite(state))
 			return super.useItemOn(stack, state, level, pos, player, hand, hitResult);
 		if (!(level.getBlockEntity(pos) instanceof BigCartridgeBlockEntity cartridge) || cartridge.getPower() < 1)
@@ -310,30 +310,30 @@ public class BigCartridgeBlock extends DirectionalBlock implements IWrenchable, 
 		Item item = stack.getItem();
 		if (!player.isCreative()) {
 			if (stack.is(Items.FLINT_AND_STEEL)) {
-                stack.hurtAndBreak(1, player, LivingEntity.getSlotForHand(hand));
+                stack.hurtAndBreak(1, player, hand.asEquipmentSlot());
 			} else {
 				stack.shrink(1);
 			}
 		}
 		player.awardStat(Stats.ITEM_USED.get(item));
-		return ItemInteractionResult.sidedSuccess(level.isClientSide);
+		return InteractionResult.SUCCESS;
 	}
 
 	// Adapted from TntBlock#onProjectileHit
 	@Override
 	public void onProjectileHit(Level level, BlockState state, BlockHitResult hit, Projectile projectile) {
-		if (level.isClientSide)
+		if (!(level instanceof net.minecraft.server.level.ServerLevel slevel))
 			return;
 		BlockPos blockPos = hit.getBlockPos();
-		if (!projectile.isOnFire() || !projectile.mayInteract(level, blockPos) || BigCannonMunitionBlock.doesntIgnite(state))
+		if (!projectile.isOnFire() || !projectile.mayInteract(slevel, blockPos) || BigCannonMunitionBlock.doesntIgnite(state))
 			return;
 		this.spawnPrimedPropellant(level, blockPos, state);
 		level.removeBlock(blockPos, false);
 	}
 
 	@Override
-	public ItemStack getCloneItemStack(LevelReader level, BlockPos pos, BlockState state) {
-		ItemStack result = super.getCloneItemStack(level, pos, state);
+	public ItemStack getCloneItemStack(LevelReader level, BlockPos pos, BlockState state, boolean includeData, Player player) {
+		ItemStack result = super.getCloneItemStack(level, pos, state, includeData, player);
 		if (state.getValue(DAMP))
 			result.set(CBCDataComponents.DAMP, true);
 		result.set(CBCDataComponents.POWER, level.getBlockEntity(pos) instanceof BigCartridgeBlockEntity cartridge ? cartridge.getPower() : 0);
@@ -356,13 +356,14 @@ public class BigCartridgeBlock extends DirectionalBlock implements IWrenchable, 
 	}
 
     @Override
-    public void onCaughtFire(BlockState state, Level level, BlockPos pos, @Nullable Direction direction, @Nullable LivingEntity igniter) {
+    public boolean onCaughtFire(BlockState state, Level level, BlockPos pos, @Nullable Direction direction, @Nullable LivingEntity igniter) {
         this.spawnPrimedPropellant(level, pos, state);
         level.removeBlock(pos, false);
+        return true;
     }
 
     @Override
-    public void onBlockExploded(BlockState state, Level level, BlockPos pos, Explosion explosion) {
+    public void onBlockExploded(BlockState state, net.minecraft.server.level.ServerLevel level, BlockPos pos, Explosion explosion) {
         this.createbigcannons$onBlockExplode(level, pos, state, explosion);
         super.onBlockExploded(state, level, pos, explosion);
     }

@@ -5,7 +5,7 @@ import java.util.function.BiConsumer;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.data.loot.LootTableSubProvider;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ItemLike;
@@ -67,7 +67,7 @@ public class BoringScrapLoot implements LootTableSubProvider {
 	}
 
 	protected static ResourceKey<LootTable> loc(Block block) {
-		ResourceLocation id = CBCRegistryUtils.getBlockLocation(block);
+		Identifier id = CBCRegistryUtils.getBlockLocation(block);
         return ResourceKey.create(Registries.LOOT_TABLE, CBCUtils.location(id.getNamespace(), "boring_scrap/" + id.getPath()));
 	}
 

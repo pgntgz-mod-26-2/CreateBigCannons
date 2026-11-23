@@ -55,8 +55,8 @@ public class SmokeShellSmokeParticle extends BaseAshSmokeParticle {
 	}
 
 	@Override
-	public ParticleRenderType getRenderType() {
-		return ParticleRenderType.PARTICLE_SHEET_TRANSLUCENT;
+	public net.minecraft.client.particle.SingleQuadParticle.Layer getLayer() {
+		return net.minecraft.client.particle.SingleQuadParticle.Layer.TRANSLUCENT;
 	}
 
 	public static class Provider implements ParticleProvider<SmokeShellSmokeParticleData> {
@@ -67,7 +67,7 @@ public class SmokeShellSmokeParticle extends BaseAshSmokeParticle {
 		}
 
 		@Override
-		public Particle createParticle(SmokeShellSmokeParticleData data, ClientLevel level, double x, double y, double z, double dx, double dy, double dz) {
+		public Particle createParticle(SmokeShellSmokeParticleData data, ClientLevel level, double x, double y, double z, double dx, double dy, double dz, net.minecraft.util.RandomSource random) {
 			return new SmokeShellSmokeParticle(level, x, y, z, dx, dy, dz, data.scale(), this.sprites);
 		}
 	}

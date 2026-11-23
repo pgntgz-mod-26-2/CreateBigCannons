@@ -8,8 +8,8 @@ import net.minecraft.core.particles.ParticleType;
 import net.neoforged.neoforge.client.event.RegisterParticleProvidersEvent;
 
 public class ParticlesPlatform {
-    public static <T extends ParticleOptions> void register(ICustomParticleData<T> iCustomParticleData, ParticleType<T> object, ParticleEngine particles) {
+    public static <T extends ParticleOptions> void register(ICustomParticleData<T> iCustomParticleData, ParticleType<T> object, RegisterParticleProvidersEvent event) {
         iCustomParticleData
-                .register(object, new RegisterParticleProvidersEvent(particles));
+                .register(object, event);
     }
 }

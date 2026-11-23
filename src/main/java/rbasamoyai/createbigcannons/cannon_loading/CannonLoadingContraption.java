@@ -28,7 +28,7 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
-import net.minecraft.world.level.block.state.properties.DirectionProperty;
+import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate.StructureBlockInfo;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -46,7 +46,7 @@ public class CannonLoadingContraption extends PoleContraption implements CanLoad
 
 	protected LoadingHead loadingHead = LoadingHead.NOTHING;
 
-	private static final DirectionProperty FACING = BlockStateProperties.FACING;
+	private static final EnumProperty<Direction> FACING = BlockStateProperties.FACING;
 	private static final BooleanProperty MOVING = CannonLoaderBlock.MOVING;
 
 	private boolean brokenDisassembly = false;
@@ -337,7 +337,7 @@ public class CannonLoadingContraption extends PoleContraption implements CanLoad
 	@Override
 	public void readNBT(Level level, CompoundTag tag, boolean spawnData) {
 		super.readNBT(level, tag, spawnData);
-		this.loadingHead = LoadingHead.fromOrdinal(tag.getInt("LoadingHead"));
+		this.loadingHead = LoadingHead.fromOrdinal(tag.getIntOr("LoadingHead", 0));
 	}
 
 	@Override

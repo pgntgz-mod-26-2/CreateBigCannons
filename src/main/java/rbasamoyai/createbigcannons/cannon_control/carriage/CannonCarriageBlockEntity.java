@@ -24,7 +24,7 @@ public class CannonCarriageBlockEntity extends SyncedBlockEntity {
 
 	public void tryAssemble() {
 		Direction facing = this.getBlockState().getValue(CannonCarriageBlock.FACING);
-		CannonCarriageEntity carriage = CBCEntityTypes.CANNON_CARRIAGE.create(this.getLevel());
+		CannonCarriageEntity carriage = CBCEntityTypes.CANNON_CARRIAGE.get().create(this.getLevel(), net.minecraft.world.entity.EntitySpawnReason.TRIGGERED);
 		carriage.setPos(Vec3.atBottomCenterOf(this.getBlockPos()).add(0, 0.125, 0));
 		carriage.setYRot(facing.toYRot());
 		carriage.setCannonRider(this.getBlockState().getValue(CannonCarriageBlock.SADDLED));

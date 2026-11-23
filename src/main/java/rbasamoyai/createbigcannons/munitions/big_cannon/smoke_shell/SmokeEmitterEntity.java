@@ -41,19 +41,21 @@ public class SmokeEmitterEntity extends Entity {
 	}
 
 	@Override
-	protected void addAdditionalSaveData(CompoundTag tag) {
-		tag.putInt("Duration", this.duration);
-		tag.putInt("Age", this.age);
-		tag.put("Size", this.newDoubleList(this.getSizeX(), this.getSizeY(), this.getSizeZ()));
+	protected void addAdditionalSaveData(net.minecraft.world.level.storage.ValueOutput output) {
+		output.putInt("Duration", this.duration);
+		output.putInt("Age", this.age);
+		output.store("Size", com.mojang.serialization.Codec.DOUBLE.listOf(), java.util.List.of((double) this.getSizeX(), (double) this.getSizeY(), (double) this.getSizeZ()));
 	}
 
 	@Override
-	protected void readAdditionalSaveData(CompoundTag tag) {
-		this.duration = tag.getInt("Duration");
-		ListTag sizeDims = tag.getList("Size", Tag.TAG_DOUBLE);
-		this.setSizeX((float) sizeDims.getDouble(0));
-		this.setSizeY((float) sizeDims.getDouble(1));
-		this.setSizeZ((float) sizeDims.getDouble(2));
+	protected void readAdditionalSaveData(net.minecraft.world.level.storage.ValueInput input) {
+		this.duration = input.getIntOr("Duration", 0);
+		java.util.List<Double> sizeDims = input.read("Size", com.mojang.serialization.Codec.DOUBLE.listOf()).orElse(java.util.List.of());
+		if (sizeDims.size() >= 3) {
+			this.setSizeX(sizeDims.get(0).floatValue());
+			this.setSizeY(sizeDims.get(1).floatValue());
+			this.setSizeZ(sizeDims.get(2).floatValue());
+		}
 	}
 
 	public void setDuration(int duration) { this.duration = duration; }
@@ -102,7 +104,7 @@ public class SmokeEmitterEntity extends Entity {
 	@Override
 	public void tick() {
 		boolean doStuff = this.canDoStuff();
-		if (this.level().isClientSide) {
+		if (this.level().isClientSide()) {
 			if (doStuff) {
 				double sizeX = this.getSizeX();
 				double sizeY = this.getSizeY();
@@ -113,13 +115,13 @@ public class SmokeEmitterEntity extends Entity {
 				double baseY = this.getY();
 				double baseZ = this.getZ();
 				for (int i = 0; i < count; ++i) {
-					double rx = this.random.nextDouble() * sizeX - sizeX * 0.5 + baseX;
-					double ry = this.random.nextDouble() * sizeY - sizeY * 0.5 + baseY;
-					double rz = this.random.nextDouble() * sizeZ - sizeZ * 0.5 + baseZ;
-					double dx = this.random.nextGaussian() * 0.05;
-					double dy = this.random.nextGaussian() * 0.02;
-					double dz = this.random.nextGaussian() * 0.05;
-					this.level().addParticle(particle, true, rx, ry, rz, dx, dy, dz);
+					double rx = this.getRandom().nextDouble() * sizeX - sizeX * 0.5 + baseX;
+					double ry = this.getRandom().nextDouble() * sizeY - sizeY * 0.5 + baseY;
+					double rz = this.getRandom().nextDouble() * sizeZ - sizeZ * 0.5 + baseZ;
+					double dx = this.getRandom().nextGaussian() * 0.05;
+					double dy = this.getRandom().nextGaussian() * 0.02;
+					double dz = this.getRandom().nextGaussian() * 0.05;
+					this.level().addParticle(particle, true, false, rx, ry, rz, dx, dy, dz);
 				}
 			}
 		} else {
@@ -160,8 +162,8 @@ public class SmokeEmitterEntity extends Entity {
 			}
 			if (this.level() instanceof ServerLevel slevel && !this.isRemoved()) {
 				if (this.canChunkLoad()) {
-                    ChunkPos cpos = new ChunkPos(CBCCompatTransformers.transformBlockPos(slevel, this.blockPosition()));
-					RitchiesProjectileLib.queueForceLoad(slevel, cpos.x, cpos.z);
+                    ChunkPos cpos = ChunkPos.containing(CBCCompatTransformers.transformBlockPos(slevel, this.blockPosition()));
+					RitchiesProjectileLib.queueForceLoad(slevel, cpos.x(), cpos.z());
 				}
 			}
 		}
@@ -184,11 +186,16 @@ public class SmokeEmitterEntity extends Entity {
 	}
 
 	@Override
-	protected AABB makeBoundingBox() {
+	public boolean hurtServer(ServerLevel level, net.minecraft.world.damagesource.DamageSource source, float amount) {
+		return false;
+	}
+
+	@Override
+	protected AABB makeBoundingBox(Vec3 pos) {
 		double sizeX = this.getSizeX() * 0.5;
 		double sizeY = this.getSizeY() * 0.5;
 		double sizeZ = this.getSizeZ() * 0.5;
-		return new AABB(this.getX() + sizeX, this.getY() + sizeY, this.getZ() + sizeZ, this.getX() - sizeX, this.getY() - sizeY, this.getZ() - sizeZ);
+		return new AABB(pos.x + sizeX, pos.y + sizeY, pos.z + sizeZ, pos.x - sizeX, pos.y - sizeY, pos.z - sizeZ);
 	}
 
 	protected ParticleOptions getParticle() {

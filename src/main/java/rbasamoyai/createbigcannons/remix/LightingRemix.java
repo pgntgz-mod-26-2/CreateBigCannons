@@ -5,11 +5,7 @@ import com.mojang.blaze3d.platform.Lighting;
 public class LightingRemix {
 
 	public static void reapplyLevelLighting(boolean isNether) {
-		if (isNether) {
-			Lighting.setupNetherLevel();
-		} else {
-			Lighting.setupLevel();
-		}
+		// No-op in 26.2; Lighting is managed per-frame by GameRenderer.
 	}
 
 }

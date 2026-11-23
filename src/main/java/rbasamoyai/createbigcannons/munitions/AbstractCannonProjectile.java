@@ -8,12 +8,9 @@ import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 
 import org.joml.Vector3f;
+import org.joml.Vector3fc;
 
 import net.minecraft.core.BlockPos;
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.ListTag;
-import net.minecraft.nbt.NbtUtils;
-import net.minecraft.nbt.Tag;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
@@ -28,12 +25,14 @@ import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Explosion;
-import net.minecraft.world.level.GameRules;
+import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.LiquidBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.FluidState;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.EntityHitResult;
@@ -43,7 +42,6 @@ import net.neoforged.neoforge.entity.IEntityWithComplexSpawn;
 import rbasamoyai.createbigcannons.CBCCompatTransformers;
 import rbasamoyai.createbigcannons.CBCModsNeoForge;
 import rbasamoyai.createbigcannons.CreateBigCannons;
-import rbasamoyai.createbigcannons.compat.sable.SableCompat;
 import rbasamoyai.createbigcannons.config.CBCCfgMunitions.GriefState;
 import rbasamoyai.createbigcannons.config.CBCConfigs;
 import rbasamoyai.createbigcannons.index.CBCDamageTypes;
@@ -62,7 +60,7 @@ public abstract class AbstractCannonProjectile extends Projectile implements IEn
 
 	protected static final EntityDataAccessor<Byte> ID_FLAGS = SynchedEntityData.defineId(AbstractCannonProjectile.class, EntityDataSerializers.BYTE);
 	private static final EntityDataAccessor<Float> PROJECTILE_MASS = SynchedEntityData.defineId(AbstractCannonProjectile.class, EntityDataSerializers.FLOAT);
-    protected static final EntityDataAccessor<Vector3f> ORIENTATION = SynchedEntityData.defineId(AbstractCannonProjectile.class, EntityDataSerializers.VECTOR3);
+    protected static final EntityDataAccessor<Vector3fc> ORIENTATION = SynchedEntityData.defineId(AbstractCannonProjectile.class, EntityDataSerializers.VECTOR3);
 	protected int inGroundTime = 0;
 	@Nullable protected Vec3 inGroundPos = null;
 	protected float damage;
@@ -100,8 +98,8 @@ public abstract class AbstractCannonProjectile extends Projectile implements IEn
 			this.discard();
 			return;
 		}
-		ChunkPos cpos = new ChunkPos(this.blockPosition());
-		if (this.level().isClientSide || this.level().hasChunk(cpos.x, cpos.z)) {
+		ChunkPos cpos = ChunkPos.containing(this.blockPosition());
+		if (this.level().isClientSide() || this.level().hasChunk(cpos.x(), cpos.z())) {
 			super.tick();
 
             if (this.impactPos != null) {
@@ -111,7 +109,7 @@ public abstract class AbstractCannonProjectile extends Projectile implements IEn
 			if (this.nextVelocity != null) {
 				boolean stop = this.nextVelocity.lengthSqr() < 1e-4d;
 				// Bouncing is stochastic
-				if (!this.level().isClientSide || stop) {
+				if (!this.level().isClientSide() || stop) {
 					if (stop) {
 						this.setInGround(true);
 						this.setGroundPos(this.position());
@@ -128,7 +126,7 @@ public abstract class AbstractCannonProjectile extends Projectile implements IEn
 
 			if (this.isInGround()) {
 				this.setDeltaMovement(Vec3.ZERO);
-				if (!this.level().isClientSide) {
+				if (!this.level().isClientSide()) {
 					if (this.shouldFall()) {
 						this.startFalling();
 					} else if (!this.canLingerInGround()) {
@@ -176,8 +174,8 @@ public abstract class AbstractCannonProjectile extends Projectile implements IEn
                     BlockPos lpos = this.blockPosition();
                     if (this.isInGround()) // Flying projectiles should not load ship chunks
                         lpos = CBCCompatTransformers.transformBlockPos(slevel, lpos);
-                    ChunkPos cpos1 = new ChunkPos(lpos);
-                    RitchiesProjectileLib.queueForceLoad(slevel, cpos1.x, cpos1.z);
+                    ChunkPos cpos1 = ChunkPos.containing(lpos);
+                    RitchiesProjectileLib.queueForceLoad(slevel, cpos1.x(), cpos1.z());
                 }
 			}
 		}
@@ -191,19 +189,13 @@ public abstract class AbstractCannonProjectile extends Projectile implements IEn
 	}
 
 	public Vec3 getOrientation() {
-		return new Vec3(this.entityData.get(ORIENTATION));
+		Vector3fc v = this.entityData.get(ORIENTATION);
+		return new Vec3(v.x(), v.y(), v.z());
 	}
 
 	public void setOrientation(Vec3 orientation) {
         this.entityData.set(ORIENTATION, new Vector3f((float) orientation.x, (float) orientation.y, (float) orientation.z));
     }
-
-	@Override
-	public void lerpTo(double x, double y, double z, float yRot, float xRot, int lerpSteps) {
-		if (this.tickCount < 2)
-			return;
-		super.lerpTo(x, y, z, yRot, xRot, lerpSteps);
-	}
 
 	/**
 	 * Utility control for local sound cooldown, e.g. flyby sounds.
@@ -320,11 +312,11 @@ public abstract class AbstractCannonProjectile extends Projectile implements IEn
 				break;
 		}
 
-		if (!this.level().isClientSide) {
+		if (!this.level().isClientSide()) {
 			if (projCtx.griefState() != GriefState.NO_DAMAGE) {
 				Vec3 oldVel = this.getDeltaMovement();
 
-                Explosion.BlockInteraction interaction = this.level().getGameRules().getBoolean(GameRules.RULE_BLOCK_EXPLOSION_DROP_DECAY) ?
+                Explosion.BlockInteraction interaction = (this.level() instanceof ServerLevel sl && sl.getGameRules().get(GameRules.BLOCK_EXPLOSION_DROP_DECAY)) ?
                     Explosion.BlockInteraction.DESTROY_WITH_DECAY : Explosion.BlockInteraction.DESTROY;
 
 				for (Map.Entry<BlockPos, Float> queued : projCtx.getQueuedExplosions().entrySet()) {
@@ -338,7 +330,7 @@ public abstract class AbstractCannonProjectile extends Projectile implements IEn
 			for (ClientboundPlayBlockHitEffectPacket pkt : projCtx.getPlayedEffects())
 				NetworkPlatform.sendToClientTracking(pkt, this);
 		}
-		if (!this.level().isClientSide || !stop)
+		if (!this.level().isClientSide() || !stop)
 			this.setOrientation(trajectory);
 		if (shouldRemove)
 			this.removeNextTick = true;
@@ -405,7 +397,7 @@ public abstract class AbstractCannonProjectile extends Projectile implements IEn
 			double elasticity = 1.7f;
 			this.nextVelocity = curVel.subtract(normal.scale(normal.dot(curVel) * elasticity));
 		}
-		if (!this.level().isClientSide) {
+		if (!this.level().isClientSide()) {
 			Vec3 effectNormal = bounced ? normal.scale(incidentVel) : curVel.reverse();
 			Vec3 fluidExplosionPos = fluidHitResult.getLocation();
 			projectileContext.addPlayedEffect(new ClientboundPlayBlockHitEffectPacket(blockState, this.getType(), bounced, true,
@@ -419,7 +411,7 @@ public abstract class AbstractCannonProjectile extends Projectile implements IEn
         float mass = this.getProjectileMass();
 		if (mass <= 0)
 			return false;
-		if (!this.level().isClientSide) {
+		if (!this.level().isClientSide()) {
 			EntityDamagePropertiesComponent properties = this.getDamageProperties();
 			entity.setDeltaMovement(this.getDeltaMovement().scale(this.getKnockback(entity)));
 			DamageSource source = this.getEntityDamage(entity);
@@ -436,9 +428,6 @@ public abstract class AbstractCannonProjectile extends Projectile implements IEn
 	}
 
 	protected boolean onImpact(HitResult hitResult, ImpactResult impactResult, ProjectileContext projectileContext) {
-        if (CBCModsNeoForge.SABLE.isLoaded()) {
-            SableCompat.impactContraption(level(), hitResult, impactResult, projectileContext);
-        }
 		return false;
 	}
 
@@ -450,7 +439,7 @@ public abstract class AbstractCannonProjectile extends Projectile implements IEn
 		return this.getDamageProperties().knockback();
 	}
 
-	@Override public boolean hurt(DamageSource source, float damage) { return false; }
+	@Override public boolean hurtServer(ServerLevel level, DamageSource source, float damage) { return false; }
 
 	@Override
 	protected void defineSynchedData(SynchedEntityData.Builder builder) {
@@ -498,58 +487,36 @@ public abstract class AbstractCannonProjectile extends Projectile implements IEn
 	}
 
 	@Override
-	public void addAdditionalSaveData(CompoundTag tag) {
-		super.addAdditionalSaveData(tag);
-		tag.putFloat("ProjectileMass", this.getProjectileMass());
-		tag.putBoolean("InGround", this.isInGround());
-		if (this.inGroundPos != null)
-			tag.put("InGroundPos", this.newDoubleList(this.inGroundPos.x, this.inGroundPos.y, this.inGroundPos.z));
-        if (this.impactPos != null)
-            tag.put("ImpactPos", NbtUtils.writeBlockPos(this.impactPos));
-		tag.putFloat("Damage", this.damage);
-		if (this.nextVelocity != null)
-			tag.put("NextMotion", this.newDoubleList(this.nextVelocity.x, this.nextVelocity.y, this.nextVelocity.z));
-        Vec3 orientation = this.getOrientation();
-		if (orientation != null)
-            tag.put("Orientation", this.newDoubleList(orientation.x, orientation.y, orientation.z));
-		tag.put("LastPenetration", NbtUtils.writeBlockState(this.lastPenetratedBlock));
-		tag.putInt("InGroundTime", this.inGroundTime);
+	public void addAdditionalSaveData(ValueOutput output) {
+		super.addAdditionalSaveData(output);
+		output.putFloat("ProjectileMass", this.getProjectileMass());
+		output.putBoolean("InGround", this.isInGround());
+		output.storeNullable("InGroundPos", Vec3.CODEC, this.inGroundPos);
+		output.storeNullable("ImpactPos", BlockPos.CODEC, this.impactPos);
+		output.putFloat("Damage", this.damage);
+		output.storeNullable("NextMotion", Vec3.CODEC, this.nextVelocity);
+		Vec3 orientation = this.getOrientation();
+		output.storeNullable("Orientation", Vec3.CODEC, orientation);
+		output.store("LastPenetration", BlockState.CODEC, this.lastPenetratedBlock);
+		output.putInt("InGroundTime", this.inGroundTime);
 		if (this.removeNextTick)
-			tag.putBoolean("RemoveNextTick", true);
+			output.putBoolean("RemoveNextTick", true);
 	}
 
 	@Override
-	public void readAdditionalSaveData(CompoundTag tag) {
-		super.readAdditionalSaveData(tag);
-		this.setProjectileMass(tag.getFloat("ProjectileMass"));
-		this.setInGround(tag.getBoolean("InGround"));
-		this.damage = tag.getFloat("Damage");
-		ListTag motionTag = tag.getList("Motion", Tag.TAG_DOUBLE);
-		this.setDeltaMovement(motionTag.getDouble(0), motionTag.getDouble(1), motionTag.getDouble(2));
-		if (tag.contains("NextMotion", Tag.TAG_LIST)) {
-			ListTag nextMotion = tag.getList("NextMotion", Tag.TAG_DOUBLE);
-			this.nextVelocity = nextMotion.size() == 3 ? new Vec3(nextMotion.getDouble(0), nextMotion.getDouble(1), nextMotion.getDouble(2)) : null;
-		} else {
-			this.nextVelocity = null;
-		}
-		if (tag.contains("Orientation", Tag.TAG_LIST)) {
-			ListTag orientationTag = tag.getList("Orientation", Tag.TAG_DOUBLE);
-			this.setOrientation(orientationTag.size() == 3 ? new Vec3(orientationTag.getDouble(0), orientationTag.getDouble(1), orientationTag.getDouble(2)) : this.getDeltaMovement());
-		} else {
-			this.setOrientation(this.getDeltaMovement());
-		}
-		if (tag.contains("InGroundPos", Tag.TAG_LIST)) {
-			ListTag posTag = tag.getList("InGroundPos", Tag.TAG_DOUBLE);
-			this.inGroundPos = posTag.size() == 3 ? new Vec3(posTag.getDouble(0), posTag.getDouble(1), posTag.getDouble(2)) : null;
-		} else {
-			this.inGroundPos = null;
-		}
-        this.impactPos = NbtUtils.readBlockPos(tag, "ImpactPos").orElse(null);
-		this.lastPenetratedBlock = tag.contains("LastPenetration", Tag.TAG_COMPOUND)
-			? NbtUtils.readBlockState(this.level().holderLookup(CBCRegistryUtils.getBlockRegistryKey()), tag.getCompound("LastPenetration"))
-			: Blocks.AIR.defaultBlockState();
-		this.inGroundTime = tag.getInt("InGroundTime");
-		this.removeNextTick = tag.contains("RemoveNextTick");
+	public void readAdditionalSaveData(ValueInput input) {
+		super.readAdditionalSaveData(input);
+		this.setProjectileMass(input.getFloatOr("ProjectileMass", 0.0f));
+		this.setInGround(input.getBooleanOr("InGround", false));
+		this.damage = input.getFloatOr("Damage", 0.0f);
+		input.read("Motion", Vec3.CODEC).ifPresent(this::setDeltaMovement);
+		this.nextVelocity = input.read("NextMotion", Vec3.CODEC).orElse(null);
+		this.setOrientation(input.read("Orientation", Vec3.CODEC).orElse(this.getDeltaMovement()));
+		this.inGroundPos = input.read("InGroundPos", Vec3.CODEC).orElse(null);
+		this.impactPos = input.read("ImpactPos", BlockPos.CODEC).orElse(null);
+		this.lastPenetratedBlock = input.read("LastPenetration", BlockState.CODEC).orElse(Blocks.AIR.defaultBlockState());
+		this.inGroundTime = input.getIntOr("InGroundTime", 0);
+		this.removeNextTick = input.getBooleanOr("RemoveNextTick", false);
 	}
 
 	public void baseWriteSpawnData(RegistryFriendlyByteBuf buf) {
@@ -593,8 +560,8 @@ public abstract class AbstractCannonProjectile extends Projectile implements IEn
     }
 
 	@Override
-	protected AABB makeBoundingBox() {
-		AABB box = super.makeBoundingBox();
+	protected AABB makeBoundingBox(Vec3 pos) {
+		AABB box = super.makeBoundingBox(pos);
 		return box.move(0, -box.getYsize() * 0.5d, 0);
 	}
 
@@ -658,7 +625,7 @@ public abstract class AbstractCannonProjectile extends Projectile implements IEn
 	}
 
 	public DamageSource indirectArtilleryFire(boolean bypassArmor) {
-		return new CannonDamageSource(CannonDamageSource.getDamageRegistry(this.level()).getHolderOrThrow(CBCDamageTypes.CANNON_PROJECTILE), bypassArmor);
+		return new CannonDamageSource(CannonDamageSource.getDamageRegistry(this.level()).getOrThrow(CBCDamageTypes.CANNON_PROJECTILE), bypassArmor);
 	}
 
 }

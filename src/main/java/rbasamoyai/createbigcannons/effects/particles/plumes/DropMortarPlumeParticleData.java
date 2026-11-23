@@ -5,14 +5,11 @@ import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import com.simibubi.create.foundation.particle.ICustomParticleData;
 
-import net.minecraft.client.particle.ParticleProvider;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleType;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
 import rbasamoyai.createbigcannons.index.CBCParticleTypes;
 
 public class DropMortarPlumeParticleData implements ParticleOptions, ICustomParticleData<DropMortarPlumeParticleData> {
@@ -54,11 +51,5 @@ public class DropMortarPlumeParticleData implements ParticleOptions, ICustomPart
 
     @Override
     public StreamCodec<? super RegistryFriendlyByteBuf, DropMortarPlumeParticleData> getStreamCodec() { return STREAM_CODEC; }
-
-    @OnlyIn(Dist.CLIENT)
-	@Override
-	public ParticleProvider<DropMortarPlumeParticleData> getFactory() {
-		return new DropMortarPlumeParticle.Provider();
-	}
 
 }

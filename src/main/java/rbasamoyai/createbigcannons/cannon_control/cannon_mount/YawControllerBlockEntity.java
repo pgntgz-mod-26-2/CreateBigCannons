@@ -12,7 +12,8 @@ import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
-import net.neoforged.neoforge.items.IItemHandler;
+import net.neoforged.neoforge.transfer.ResourceHandler;
+import net.neoforged.neoforge.transfer.item.ItemResource;
 import rbasamoyai.createbigcannons.remix.CBCHasIItemHandlerBlockEntity;
 
 public class YawControllerBlockEntity extends KineticBlockEntity implements ExtendsCannonMount, CBCHasIItemHandlerBlockEntity {
@@ -44,7 +45,7 @@ public class YawControllerBlockEntity extends KineticBlockEntity implements Exte
 
     @Nullable
     @Override
-    public IItemHandler getItemHandler(Direction side) {
+    public ResourceHandler<ItemResource> getItemHandler(Direction side) {
         CannonMountBlockEntity cannonMount = this.getCannonMount();
         return cannonMount == null ? null : cannonMount.getItemHandler(side);
     }

@@ -45,7 +45,7 @@ public class QuickFiringBreechSmokeParticle extends NoRenderParticle {
 		@Nullable
 		@Override
 		public Particle createParticle(QuickFiringBreechSmokeParticleData type, ClientLevel level, double x, double y,
-									   double z, double xSpeed, double ySpeed, double zSpeed) {
+									   double z, double xSpeed, double ySpeed, double zSpeed, net.minecraft.util.RandomSource random) {
 			QuickFiringBreechSmokeParticle particle = new QuickFiringBreechSmokeParticle(level, x, y, z, xSpeed, ySpeed, zSpeed);
 			particle.setLifetime(2);
 			return particle;

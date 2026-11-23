@@ -34,9 +34,9 @@ public class PrimedPropellant extends Entity {
 	public static PrimedPropellant create(Level level, double x, double y, double z, BlockState blockState) {
 		PrimedPropellant propellant = new PrimedPropellant(CBCEntityTypes.PRIMED_PROPELLANT.get(), level);
 		propellant.setPos(x, y, z);
-		double d = level.random.nextDouble() * (float) (Math.PI * 2);
+		double d = level.getRandom().nextDouble() * (float) (Math.PI * 2);
 		propellant.setDeltaMovement(-Math.sin(d) * 0.02, 0.2F, -Math.cos(d) * 0.02);
-		propellant.setFuse(level.random.nextInt(10) + 5);
+		propellant.setFuse(level.getRandom().nextInt(10) + 5);
 		propellant.setAppearance(blockState);
 		propellant.xo = x;
 		propellant.yo = y;
@@ -55,6 +55,11 @@ public class PrimedPropellant extends Entity {
 	@Override public boolean isPickable() { return !this.isRemoved(); }
 
 	@Override
+	public boolean hurtServer(net.minecraft.server.level.ServerLevel level, net.minecraft.world.damagesource.DamageSource source, float amount) {
+		return false;
+	}
+
+	@Override
 	public void tick() {
 		if (!this.isNoGravity()) {
 			this.setDeltaMovement(this.getDeltaMovement().add(0.0, -0.04, 0.0));
@@ -70,12 +75,11 @@ public class PrimedPropellant extends Entity {
 		this.setFuse(i);
 		if (i <= 0) {
 			this.discard();
-			if (!this.level().isClientSide) {
+			if (!this.level().isClientSide()) {
 				this.explode();
 			}
 		} else {
-			this.updateInWaterStateAndDoFluidPushing();
-			if (this.level().isClientSide) {
+			if (this.level().isClientSide()) {
 				this.level().addParticle(ParticleTypes.SMOKE, this.getX(), this.getY() + 0.5, this.getZ(), 0.0, 0.0, 0.0);
 			}
 		}
@@ -86,17 +90,17 @@ public class PrimedPropellant extends Entity {
 	}
 
 	@Override
-	protected void addAdditionalSaveData(CompoundTag tag) {
-		tag.putShort("Fuse", (short) this.getFuse());
-		tag.put("Appearance", NbtUtils.writeBlockState(this.getAppearance()));
-		tag.putFloat("ExplosionPower", this.explosionPower);
+	protected void addAdditionalSaveData(net.minecraft.world.level.storage.ValueOutput output) {
+		output.putShort("Fuse", (short) this.getFuse());
+		output.store("Appearance", BlockState.CODEC, this.getAppearance());
+		output.putFloat("ExplosionPower", this.explosionPower);
 	}
 
 	@Override
-	protected void readAdditionalSaveData(CompoundTag tag) {
-		this.setFuse(tag.getShort("Fuse"));
-		this.setAppearance(NbtUtils.readBlockState(this.level().holderLookup(CBCRegistryUtils.getBlockRegistryKey()), tag.getCompound("Appearance")));
-		this.explosionPower = tag.getFloat("ExplosionPower");
+	protected void readAdditionalSaveData(net.minecraft.world.level.storage.ValueInput input) {
+		this.setFuse(input.getShortOr("Fuse", (short) 80));
+		this.setAppearance(input.read("Appearance", BlockState.CODEC).orElse(net.minecraft.world.level.block.Blocks.AIR.defaultBlockState()));
+		this.explosionPower = input.getFloatOr("ExplosionPower", 4.0f);
 	}
 
 	public void setFuse(int life) { this.entityData.set(DATA_FUSE_ID, life); }

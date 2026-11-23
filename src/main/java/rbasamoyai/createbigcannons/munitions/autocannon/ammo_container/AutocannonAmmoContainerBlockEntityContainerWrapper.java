@@ -31,7 +31,7 @@ public class AutocannonAmmoContainerBlockEntityContainerWrapper implements IAuto
 
 	@Override
 	public boolean stillValid(Player player) {
-		return player.canInteractWithBlock(this.pos, 4);
+		return this.be != null && net.minecraft.world.Container.stillValidBlockEntity(this.be, player);
 	}
 
 }

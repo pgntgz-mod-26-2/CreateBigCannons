@@ -10,7 +10,7 @@ import java.util.function.BiConsumer;
 
 import net.minecraft.core.HolderLookup;
 import net.minecraft.data.PackOutput;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.level.block.Block;
 import rbasamoyai.createbigcannons.CreateBigCannons;
@@ -28,7 +28,7 @@ public class BuiltUpHeatingRecipeProvider extends BlockRecipeProvider {
 	}
 
 	@Override
-	protected void registerRecipes(BiConsumer<ResourceLocation, BlockRecipe> cons) {
+	protected void registerRecipes(BiConsumer<Identifier, BlockRecipe> cons) {
 		builder(CBCBlocks.STEEL_CANNON_BARREL.get())
 		.addLayer(CBCBlocks.VERY_SMALL_STEEL_CANNON_LAYER.get())
 		.save(cons);
@@ -119,11 +119,11 @@ public class BuiltUpHeatingRecipeProvider extends BlockRecipeProvider {
 			return this;
 		}
 
-        public void save(BiConsumer<ResourceLocation, BlockRecipe> cons) {
+        public void save(BiConsumer<Identifier, BlockRecipe> cons) {
             this.save(cons, CBCRegistryUtils.getBlockLocation(this.result));
         }
 
-		public void save(BiConsumer<ResourceLocation, BlockRecipe> cons, ResourceLocation id) {
+		public void save(BiConsumer<Identifier, BlockRecipe> cons, Identifier id) {
 			if (this.layers.isEmpty())
                 throw new IllegalStateException("Recipe " + id + " has no layers specified");
 			Objects.requireNonNull(this.result, "Recipe " + id + " has no result specified");

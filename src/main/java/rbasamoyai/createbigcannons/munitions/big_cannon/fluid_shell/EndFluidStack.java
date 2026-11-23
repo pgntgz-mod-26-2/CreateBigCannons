@@ -3,7 +3,7 @@ package rbasamoyai.createbigcannons.munitions.big_cannon.fluid_shell;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 
-import net.createmod.catnip.codecs.CatnipCodecUtils;
+import net.createmod.catnip.api.data.codec.CatnipCodecUtils;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.component.DataComponentMap;
 import net.minecraft.core.component.DataComponentPatch;
@@ -46,8 +46,8 @@ public record EndFluidStack(Fluid fluid, int amount, PatchedDataComponentMap com
 	public static EndFluidStack readTag(CompoundTag tag, HolderLookup.Provider registries) {
         if (tag.isEmpty())
             return EMPTY;
-		Fluid fluid = CBCRegistryUtils.getFluid(CBCUtils.location(tag.getString("Fluid")));
-		int amount = tag.getInt("FluidAmount");
+		Fluid fluid = CBCRegistryUtils.getFluid(CBCUtils.location(tag.getStringOr("Fluid", "")));
+		int amount = tag.getIntOr("FluidAmount", 0);
         DataComponentPatch dataPatch = CatnipCodecUtils.decode(DataComponentPatch.CODEC, registries, tag.get("FluidData")).orElse(DataComponentPatch.EMPTY);
 		return new EndFluidStack(fluid, amount, dataPatch);
 	}

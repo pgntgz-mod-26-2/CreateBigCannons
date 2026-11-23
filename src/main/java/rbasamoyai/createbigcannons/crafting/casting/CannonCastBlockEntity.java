@@ -5,8 +5,8 @@ import com.simibubi.create.content.fluids.transfer.GenericItemEmptying;
 import com.simibubi.create.content.fluids.transfer.GenericItemFilling;
 import com.simibubi.create.foundation.fluid.SmartFluidTank;
 
-import net.createmod.catnip.animation.LerpedFloat;
-import net.createmod.catnip.data.Pair;
+import net.createmod.catnip.api.animation.LerpedFloat;
+import net.createmod.catnip.api.data.Pair;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
@@ -41,10 +41,10 @@ public class CannonCastBlockEntity extends AbstractCannonCastBlockEntity {
 	}
 
     public static void onRegisterCapabilities(RegisterCapabilitiesEvent evt) {
-        evt.registerBlockEntity(Capabilities.FluidHandler.BLOCK, CBCBlockEntities.CANNON_CAST.get(), (be, dir) -> {
-            if (dir != Direction.UP)
+        evt.registerBlockEntity(Capabilities.Fluid.BLOCK, CBCBlockEntities.CANNON_CAST.get(), (be, dir) -> {
+            if (dir != Direction.UP || !(be instanceof CannonCastBlockEntity castBe))
                 return null;
-            return ((CannonCastBlockEntity) be).getHandlerForCap();
+            return rbasamoyai.createbigcannons.remix.CBCFluidHelper.wrapTank(castBe.getHandlerForCap());
         });
     }
 
@@ -59,7 +59,7 @@ public class CannonCastBlockEntity extends AbstractCannonCastBlockEntity {
         this.invalidateCapabilities();
     }
 
-    private IFluidHandler getHandlerForCap() {
+    private net.neoforged.neoforge.fluids.capability.templates.FluidTank getHandlerForCap() {
 		return this.isController() ? this.fluid :
 			this.getControllerBE() instanceof CannonCastBlockEntity controller ? controller.getHandlerForCap() : this.fluid;
 	}
@@ -67,8 +67,8 @@ public class CannonCastBlockEntity extends AbstractCannonCastBlockEntity {
 	@Override
 	protected void updateFluids(CompoundTag tag, HolderLookup.Provider registry) {
 		this.fluid.setCapacity(this.calculateCapacityFromStructure());
-		this.fluid.readFromNBT(registry, tag.getCompound("FluidContent"));
-		this.leakage = FluidStack.parseOptional(registry, tag.getCompound("Leakage"));
+		rbasamoyai.createbigcannons.remix.CBCFluidHelper.readTank(this.fluid, registry, tag.getCompoundOrEmpty("FluidContent"));
+		this.leakage = FluidStack.OPTIONAL_CODEC.parse(registry.createSerializationContext(net.minecraft.nbt.NbtOps.INSTANCE), tag.getCompoundOrEmpty("Leakage")).result().orElse(FluidStack.EMPTY);
 	}
 
 	@Override
@@ -78,8 +78,8 @@ public class CannonCastBlockEntity extends AbstractCannonCastBlockEntity {
 
 	@Override
 	protected void writeFluidToTag(CompoundTag tag, HolderLookup.Provider registries) {
-		tag.put("FluidContent", this.fluid.writeToNBT(registries, new CompoundTag()));
-		tag.put("Leakage", this.leakage.saveOptional(registries));
+		tag.put("FluidContent", rbasamoyai.createbigcannons.remix.CBCFluidHelper.writeTank(this.fluid, registries));
+		tag.put("Leakage", FluidStack.OPTIONAL_CODEC.encodeStart(registries.createSerializationContext(net.minecraft.nbt.NbtOps.INSTANCE), this.leakage).result().orElseGet(CompoundTag::new));
 	}
 
 	protected void onFluidStackChanged(FluidStack stack) {
@@ -100,7 +100,7 @@ public class CannonCastBlockEntity extends AbstractCannonCastBlockEntity {
 			}
 		}
 
-		if (!this.getLevel().isClientSide) {
+		if (!this.getLevel().isClientSide()) {
 			this.notifyUpdate();
 		}
 
@@ -142,7 +142,7 @@ public class CannonCastBlockEntity extends AbstractCannonCastBlockEntity {
     @Override
     protected InvalidCastingError createInvalidCastingError(BlockPos pos, CannonCastShape shape) {
         FluidStack stack = this.fluid.getFluid();
-        return new InvalidCastingError(pos, new EndFluidStack(stack.getFluid(), stack.getAmount(), stack.getComponents()), shape);
+        return new InvalidCastingError(pos, new EndFluidStack(stack.getFluid(), stack.getAmount(), stack.getComponentsPatch()), shape);
     }
 
     @Override
@@ -254,7 +254,7 @@ public class CannonCastBlockEntity extends AbstractCannonCastBlockEntity {
 	@Override
 	public boolean tryEmptyItemIntoBE(Level worldIn, Player player, InteractionHand handIn, ItemStack heldItem, Direction side) {
 		if (!GenericItemEmptying.canItemBeEmptied(worldIn, heldItem)) return false;
-		if (worldIn.isClientSide) return true;
+		if (worldIn.isClientSide()) return true;
 
 		Pair<FluidStack, ItemStack> emptyingResult = GenericItemEmptying.emptyItem(worldIn, heldItem, true);
 		FluidStack fluidStack = emptyingResult.getFirst();
@@ -282,7 +282,7 @@ public class CannonCastBlockEntity extends AbstractCannonCastBlockEntity {
 	@Override
 	public boolean tryFillItemFromBE(Level level, Player player, InteractionHand handIn, ItemStack heldItem, Direction side) {
 		if (!GenericItemFilling.canItemBeFilled(level, heldItem)) return false;
-		if (level.isClientSide) return true;
+		if (level.isClientSide()) return true;
 
 		FluidStack fluid = this.fluid.getFluid();
 		if (fluid.isEmpty()) return false;

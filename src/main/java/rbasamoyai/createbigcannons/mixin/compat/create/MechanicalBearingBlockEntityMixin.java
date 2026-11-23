@@ -31,7 +31,7 @@ public abstract class MechanicalBearingBlockEntityMixin extends GeneratingKineti
 
 	@WrapMethod(method = "tick", remap = false)
 	public void createbigcannons$tick(Operation<Void> original) {
-		if (this.getLevel().isClientSide || !this.running || this.movedContraption == null) {
+		if (this.getLevel().isClientSide() || !this.running || this.movedContraption == null) {
             original.call();
             return;
         }

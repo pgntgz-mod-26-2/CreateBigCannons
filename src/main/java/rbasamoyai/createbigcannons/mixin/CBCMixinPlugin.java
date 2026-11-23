@@ -7,7 +7,6 @@ import org.objectweb.asm.tree.ClassNode;
 import org.spongepowered.asm.mixin.extensibility.IMixinConfigPlugin;
 import org.spongepowered.asm.mixin.extensibility.IMixinInfo;
 
-import rbasamoyai.createbigcannons.CBCModsNeoForge;
 
 public class CBCMixinPlugin implements IMixinConfigPlugin {
 
@@ -19,10 +18,6 @@ public class CBCMixinPlugin implements IMixinConfigPlugin {
 
     @Override
     public boolean shouldApplyMixin(String targetClassName, String mixinClassName) {
-        if (mixinClassName.startsWith("rbasamoyai.createbigcannons.mixin.compat.sable") && !CBCModsNeoForge.SABLE.isLoaded())
-            return false;
-        if (mixinClassName.startsWith("rbasamoyai.createbigcannons.mixin.compat.simulated") && !CBCModsNeoForge.SIMULATED.isLoaded())
-            return false;
         return true;
     }
 

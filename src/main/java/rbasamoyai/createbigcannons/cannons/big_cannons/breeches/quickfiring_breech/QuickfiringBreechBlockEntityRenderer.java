@@ -9,23 +9,23 @@ import com.mojang.math.Axis;
 import com.simibubi.create.AllBlocks;
 import com.simibubi.create.foundation.blockEntity.renderer.SafeBlockEntityRenderer;
 
-import dev.engine_room.flywheel.api.visualization.VisualizationManager;
-import net.createmod.catnip.render.CachedBuffers;
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
+import dev.engine_room.create_flywheel.api.visualization.VisualizationManager;
+import net.createmod.catnip.api.client.render.CachedBuffers;
+import net.createmod.catnip.impl.client.render.MultiBufferSource;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import rbasamoyai.createbigcannons.CBCClientCommon;
 import rbasamoyai.createbigcannons.index.CBCBlockPartials;
+import rbasamoyai.createbigcannons.utils.CBCCachedBuffers;
 
 public class QuickfiringBreechBlockEntityRenderer extends SafeBlockEntityRenderer<QuickfiringBreechBlockEntity> {
 
 	public QuickfiringBreechBlockEntityRenderer(BlockEntityRendererProvider.Context context) {
 	}
 
-	@Override
 	public boolean shouldRenderOffScreen(QuickfiringBreechBlockEntity blockEntity) {
 		return true;
 	}
@@ -53,7 +53,7 @@ public class QuickfiringBreechBlockEntityRenderer extends SafeBlockEntityRendere
 			qrot = Axis.of(blockRotation.step()).rotationDegrees(0);
 		}
 
-		VertexConsumer vcons = buffer.getBuffer(RenderType.solid());
+		VertexConsumer vcons = buffer.getBuffer(RenderTypes.solidMovingBlock());
 
 		ms.pushPose();
 
@@ -62,9 +62,9 @@ public class QuickfiringBreechBlockEntityRenderer extends SafeBlockEntityRendere
 		Vector3f normal = blockRotation.step();
 		normal.mul(renderedBreechblockOffset);
 
-		CachedBuffers.partialFacing(CBCClientCommon.getBreechblockForState(blockState), blockState, blockRotation)
-			.translate(normal.x(), normal.y(), normal.z())
-			.rotateCentered(qrot)
+		ms.translate(normal.x(), normal.y(), normal.z());
+		ms.rotateAround(qrot, 0.5f, 0.5f, 0.5f);
+		CBCCachedBuffers.partialFacing(CBCClientCommon.getBreechblockForState(blockState), blockState, blockRotation)
 			.light(light)
 			.renderInto(ms, vcons);
 
@@ -76,17 +76,17 @@ public class QuickfiringBreechBlockEntityRenderer extends SafeBlockEntityRendere
 		Vector3f normal1 = dir.step();
 		Axis axis1 = Axis.of(normal1);
 
+		ms.rotateAround(axis1.rotationDegrees(angle), 0.5f, 0.5f, 0.5f);
 		CachedBuffers.block(AllBlocks.SHAFT.getDefaultState().setValue(BlockStateProperties.AXIS, axis))
-			.rotateCentered(axis1.rotationDegrees(angle))
 			.light(light)
 			.renderInto(ms, vcons);
 
 		ms.popPose();
 		ms.pushPose();
 
-		CachedBuffers.partialFacing(CBCBlockPartials.QUICKFIRING_BREECH_LEVER, blockState, dir)
-			.rotateCentered(axis1.rotationDegrees(angle))
-			.translate(normal1)
+		ms.rotateAround(axis1.rotationDegrees(angle), 0.5f, 0.5f, 0.5f);
+		ms.translate(normal1.x(), normal1.y(), normal1.z());
+		CBCCachedBuffers.partialFacing(CBCBlockPartials.QUICKFIRING_BREECH_LEVER, blockState, dir)
 			.light(light)
 			.renderInto(ms, vcons);
 

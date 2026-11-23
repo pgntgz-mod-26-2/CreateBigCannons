@@ -13,7 +13,7 @@ import com.simibubi.create.content.kinetics.base.DirectionalAxisKineticBlock;
 import com.simibubi.create.foundation.block.IBE;
 import com.tterrag.registrate.util.nullness.NonNullSupplier;
 
-import net.createmod.catnip.data.Iterate;
+import net.createmod.catnip.api.data.Iterate;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
@@ -195,7 +195,7 @@ public class QuickfiringBreechBlock extends BigCannonBaseBlock implements IBE<Qu
 			StructureBlockInfo loadInfo = munition.getHandloadingInfo(stack, nextPos, pushDirection, level.registryAccess());
 			StructureBlockInfo info1 = cbe1.cannonBehavior().block();
 
-			if (!level.isClientSide) {
+			if (!level.isClientSide()) {
 				Set<BlockPos> changes = new HashSet<>(2);
 
 				if (!info1.state().isAir()) {
@@ -218,7 +218,7 @@ public class QuickfiringBreechBlock extends BigCannonBaseBlock implements IBE<Qu
 			}
 			return true;
 		}
-		if (stack.getItem() instanceof HandloadingTool tool && !player.getCooldowns().isOnCooldown(stack.getItem())) {
+		if (stack.getItem() instanceof HandloadingTool tool && !player.getCooldowns().isOnCooldown(stack)) {
 			tool.onUseOnCannon(player, level, nextPos, side, cannon);
 			return true;
 		}
@@ -264,7 +264,7 @@ public class QuickfiringBreechBlock extends BigCannonBaseBlock implements IBE<Qu
 			BlockState newState = qfb.getConversion(state);
 			BlockEntity oldBe = level.getBlockEntity(pos);
 			if (!(oldBe instanceof IBigCannonBlockEntity cbe)) return InteractionResult.PASS;
-			if (!level.isClientSide) {
+			if (!level.isClientSide()) {
 				level.setBlock(pos, newState, 11);
 				BlockEntity newBe = level.getBlockEntity(pos);
 
@@ -302,9 +302,9 @@ public class QuickfiringBreechBlock extends BigCannonBaseBlock implements IBE<Qu
 					}
 					newBe.setChanged();
 				}
-                AllSoundEvents.WRENCH_REMOVE.playOnServer(level, pos, 1, level.random.nextFloat() * .5f + .5f);
+                AllSoundEvents.WRENCH_REMOVE.playOnServer(level, pos, 1, level.getRandom().nextFloat() * .5f + .5f);
 			}
-			return InteractionResult.sidedSuccess(level.isClientSide);
+			return InteractionResult.SUCCESS;
 		}
 		return InteractionResult.PASS;
 	}

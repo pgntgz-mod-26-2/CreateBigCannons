@@ -115,16 +115,16 @@ public abstract class CannonBehavior extends BlockEntityBehaviour {
 	@Override
 	public void read(CompoundTag nbt, HolderLookup.Provider registries, boolean clientPacket) {
         this.protectedFromSurroundingRemovals = true;
-		this.currentFacing = nbt.contains("Facing") ? Direction.byName(nbt.getString("Facing")) : null;
+		this.currentFacing = nbt.getString("Facing").map(Direction::byName).orElse(null);
 
 		boolean updateFlag = false;
 		Set<Direction> oldConnected = EnumSet.noneOf(Direction.class);
 		oldConnected.addAll(this.connectedTowards);
 
 		this.connectedTowards.clear();
-		ListTag connectionTag = nbt.getList("Connections", Tag.TAG_STRING);
+		ListTag connectionTag = nbt.getListOrEmpty("Connections");
 		connectionTag.stream()
-			.map(Tag::getAsString)
+			.map(t -> t.asString().orElse(""))
 			.map(Direction::byName)
 			.filter(Objects::nonNull)
 			.forEach(this.connectedTowards::add);
@@ -133,9 +133,9 @@ public abstract class CannonBehavior extends BlockEntityBehaviour {
 		oldConnected.addAll(this.weldedTowards);
 
 		this.weldedTowards.clear();
-		ListTag weldsTag = nbt.getList("Welds", Tag.TAG_STRING);
+		ListTag weldsTag = nbt.getListOrEmpty("Welds");
 		weldsTag.stream()
-			.map(Tag::getAsString)
+			.map(t -> t.asString().orElse(""))
 			.map(Direction::byName)
 			.filter(Objects::nonNull)
 			.forEach(this.weldedTowards::add);

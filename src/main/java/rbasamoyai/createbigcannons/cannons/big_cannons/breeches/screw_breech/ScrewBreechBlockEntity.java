@@ -56,7 +56,7 @@ public class ScrewBreechBlockEntity extends KineticBlockEntity implements IBigCa
             this.openProgress = Mth.clamp(this.openProgress + progress, 0.0f, 1.0f);
         }
 
-		if (this.getLevel() != null && !this.getLevel().isClientSide) {
+		if (this.getLevel() != null && !this.getLevel().isClientSide()) {
 			BigCannonEnd openState = this.getBlockState().getValue(ScrewBreechBlock.OPEN);
 			Direction facing = this.getBlockState().getValue(BlockStateProperties.FACING).getOpposite();
 			if (this.openProgress <= 0 && openState != BigCannonEnd.CLOSED) {
@@ -109,7 +109,7 @@ public class ScrewBreechBlockEntity extends KineticBlockEntity implements IBigCa
 	@Override
 	protected void read(CompoundTag compound, HolderLookup.Provider registries, boolean clientPacket) {
 		super.read(compound, registries, clientPacket);
-		this.openProgress = compound.getFloat("Progress");
+		this.openProgress = compound.getFloatOr("Progress", 0f);
 	}
 
 }

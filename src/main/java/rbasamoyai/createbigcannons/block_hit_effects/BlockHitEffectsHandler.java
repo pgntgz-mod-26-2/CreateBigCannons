@@ -10,7 +10,7 @@ import com.google.gson.JsonParseException;
 import com.google.gson.JsonSyntaxException;
 
 import net.minecraft.resources.RegistryOps;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.server.packs.resources.SimpleJsonResourceReloadListener;
 import net.minecraft.tags.TagKey;
@@ -28,29 +28,28 @@ public class BlockHitEffectsHandler {
 	private static final TypeAndTagDataHolder<Block, BlockHitEffect> BLOCKS = new TypeAndTagDataHolder<>(CBCRegistryUtils.getBlockRegistry());
 	private static final TypeAndTagDataHolder<Block, BlockHitEffect> FLUIDS = new TypeAndTagDataHolder<>(CBCRegistryUtils.getBlockRegistry());
 
-	public static class ReloadListener extends SimpleJsonResourceReloadListener {
-		private static final Gson GSON = new Gson();
+	public static class ReloadListener extends SimpleJsonResourceReloadListener<JsonElement> {
 		public static final ReloadListener BLOCKS_INSTANCE = new ReloadListener("block", BLOCKS);
 		public static final ReloadListener FLUIDS_INSTANCE = new ReloadListener("fluid", FLUIDS);
 
 		private final TypeAndTagDataHolder<Block, BlockHitEffect> holder;
 
 		ReloadListener(String suffix, TypeAndTagDataHolder<Block, BlockHitEffect> holder) {
-			super(GSON, "block_hit_effects/" + suffix);
+			super(net.minecraft.util.ExtraCodecs.JSON, net.minecraft.resources.FileToIdConverter.json("block_hit_effects/" + suffix));
 			this.holder = holder;
 		}
 
 		@Override
-		protected void apply(Map<ResourceLocation, JsonElement> map, ResourceManager manager, ProfilerFiller profiler) {
+		protected void apply(Map<Identifier, JsonElement> map, ResourceManager manager, ProfilerFiller profiler) {
 			this.holder.cleanUp();
-            RegistryOps<JsonElement> registryops = IndexPlatform.makeRegistryOps(null, this); // FIXME need registry access for non-neoforge platforms
+            RegistryOps<JsonElement> registryops = RegistryOps.create(com.mojang.serialization.JsonOps.INSTANCE, net.minecraft.core.RegistryAccess.fromRegistryOfRegistries(net.minecraft.core.registries.BuiltInRegistries.REGISTRY));
 
-			for (Map.Entry<ResourceLocation, JsonElement> entry : map.entrySet()) {
+			for (Map.Entry<Identifier, JsonElement> entry : map.entrySet()) {
 				JsonElement el = entry.getValue();
-                ResourceLocation loc = entry.getKey();
+                Identifier loc = entry.getKey();
 				try {
 					if (loc.getPath().startsWith("tags/")) {
-						ResourceLocation pruned = CBCUtils.location(loc.getNamespace(), loc.getPath().substring(5));
+						Identifier pruned = CBCUtils.location(loc.getNamespace(), loc.getPath().substring(5));
 						TagKey<Block> tag = TagKey.create(CBCRegistryUtils.getBlockRegistryKey(), pruned);
                         this.holder.addTagData(tag, BlockHitEffect.CODEC.parse(registryops, el).getOrThrow(JsonParseException::new));
 					} else {

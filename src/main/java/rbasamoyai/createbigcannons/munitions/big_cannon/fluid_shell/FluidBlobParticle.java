@@ -41,7 +41,7 @@ public class FluidBlobParticle extends NoRenderParticle {
 	}
 
 	public static class Provider implements ParticleProvider<FluidBlobParticleData> {
-		public Particle createParticle(FluidBlobParticleData data, ClientLevel level, double x, double y, double z, double dx, double dy, double dz) {
+		public Particle createParticle(FluidBlobParticleData data, ClientLevel level, double x, double y, double z, double dx, double dy, double dz, net.minecraft.util.RandomSource random) {
 			return new FluidBlobParticle(level, x, y, z, dx, dy, dz, data.scale(), data.fluid());
 		}
 	}

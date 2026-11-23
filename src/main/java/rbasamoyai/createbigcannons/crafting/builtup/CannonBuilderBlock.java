@@ -14,7 +14,7 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.util.StringRepresentable;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.BlockGetter;
-import net.minecraft.world.level.GameRules;
+import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntityType;
@@ -55,7 +55,8 @@ public class CannonBuilderBlock extends DirectionalAxisKineticBlock implements I
     }
 
 	public static void destroyExtensionPoles(Level level, BlockPos pos, BlockState state, boolean dropBlocks) {
-		dropBlocks &= level.getGameRules().getBoolean(GameRules.RULE_DOBLOCKDROPS);
+		if (level instanceof net.minecraft.server.level.ServerLevel slevel)
+			dropBlocks &= slevel.getGameRules().get(net.minecraft.world.level.gamerules.GameRules.BLOCK_DROPS);
 		Direction dir = state.getValue(FACING);
 		BlockPos headPos = null;
 		int max = maxAllowedBuilderLength();
@@ -96,8 +97,8 @@ public class CannonBuilderBlock extends DirectionalAxisKineticBlock implements I
 	}
 
 	@Override
-	public void neighborChanged(BlockState state, Level level, BlockPos pos, Block neighborBlock, BlockPos neighborPos, boolean isMoving) {
-		if (!level.isClientSide) {
+	public void neighborChanged(BlockState state, Level level, BlockPos pos, Block neighborBlock, @org.jetbrains.annotations.Nullable net.minecraft.world.level.redstone.Orientation orientation, boolean isMoving) {
+		if (!level.isClientSide()) {
 			if (!level.getBlockTicks().willTickThisTick(pos, this)) {
 				level.scheduleTick(pos, this, 0);
 			}

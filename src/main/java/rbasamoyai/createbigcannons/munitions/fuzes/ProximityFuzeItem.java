@@ -12,7 +12,7 @@ import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.chat.Style;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.InteractionResultHolder;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.MenuProvider;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Inventory;
@@ -125,7 +125,7 @@ public class ProximityFuzeItem extends FuzeItem implements MenuProvider {
 	}
 
 	@Override
-	public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
+	public InteractionResult use(Level level, Player player, InteractionHand hand) {
 		if (player instanceof ServerPlayer splayer && player.mayBuild()) {
 			ItemStack stack = player.getItemInHand(hand);
 			if (!stack.has(CBCDataComponents.DETONATION_DISTANCE)) {
@@ -147,7 +147,7 @@ public class ProximityFuzeItem extends FuzeItem implements MenuProvider {
 
 	@Override
 	public Component getDisplayName() {
-		return this.getDescription();
+		return net.minecraft.network.chat.Component.translatable(this.getDescriptionId());
 	}
 
 	public static ItemStack getCreativeTabItem(int defaultFuze) {
@@ -166,11 +166,13 @@ public class ProximityFuzeItem extends FuzeItem implements MenuProvider {
 	}
 
 	@Override
-	public void appendHoverText(ItemStack stack, TooltipContext ctx, List<Component> tooltip, TooltipFlag flag) {
-		super.appendHoverText(stack, ctx, tooltip, flag);
+	public void appendHoverText(ItemStack stack, TooltipContext ctx, net.minecraft.world.item.component.TooltipDisplay display, java.util.function.Consumer<Component> tooltipAdder, TooltipFlag flag) {
+		super.appendHoverText(stack, ctx, display, tooltipAdder, flag);
+		java.util.List<Component> tooltip = new java.util.ArrayList<>();
 		tooltip.add(CreateLang.builder("item")
 			.translate(CreateBigCannons.MOD_ID + ".proximity_fuze.tooltip.shell_info.item", stack.getOrDefault(CBCDataComponents.DETONATION_DISTANCE, 1))
 			.component());
+		tooltip.forEach(tooltipAdder);
 	}
 
 }

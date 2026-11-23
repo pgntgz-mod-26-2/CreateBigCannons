@@ -23,7 +23,7 @@ import net.minecraft.core.HolderLookup;
 import net.minecraft.data.CachedOutput;
 import net.minecraft.data.DataProvider;
 import net.minecraft.data.PackOutput;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import rbasamoyai.createbigcannons.crafting.BlockRecipe;
 
 public abstract class BlockRecipeProvider implements DataProvider {
@@ -33,7 +33,7 @@ public abstract class BlockRecipeProvider implements DataProvider {
 
     private final PackOutput.PathProvider blockRecipePath;
     private final CompletableFuture<HolderLookup.Provider> registries;
-	protected ResourceLocation info;
+	protected Identifier info;
 
 	protected BlockRecipeProvider(PackOutput output, CompletableFuture<HolderLookup.Provider> registries) {
         this.blockRecipePath = output.createPathProvider(PackOutput.Target.DATA_PACK, "createbigcannons/block_recipes");
@@ -72,14 +72,14 @@ public abstract class BlockRecipeProvider implements DataProvider {
     }
 
     protected CompletableFuture<?> run(CachedOutput cache, HolderLookup.Provider registries) {
-		Map<ResourceLocation, BlockRecipe> map = new HashMap<>();
+		Map<Identifier, BlockRecipe> map = new HashMap<>();
 		this.registerRecipes((id, recipe) -> {
 			if (map.put(id, recipe) != null)
 				throw new IllegalStateException("Duplicate block recipe " + id);
 		});
 		return CompletableFuture.allOf(map.entrySet().stream()
 			.map(e -> {
-				ResourceLocation id = e.getKey();
+				Identifier id = e.getKey();
 				BlockRecipe recipe = e.getValue();
                 return DataProvider.saveStable(cache, registries, BlockRecipe.CODEC, recipe, BlockRecipeProvider.this.blockRecipePath.json(id));
 			}).toArray(i -> new CompletableFuture[i]));
@@ -95,7 +95,7 @@ public abstract class BlockRecipeProvider implements DataProvider {
 		}
 	}
 
-	protected abstract void registerRecipes(BiConsumer<ResourceLocation, BlockRecipe> cons);
+	protected abstract void registerRecipes(BiConsumer<Identifier, BlockRecipe> cons);
 
 	@Override
 	public String getName() {

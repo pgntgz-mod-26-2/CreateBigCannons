@@ -8,15 +8,17 @@ import org.joml.Matrix4f;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 
-import net.createmod.catnip.render.CachedBuffers;
-import net.minecraft.client.renderer.LightTexture;
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
+import net.createmod.catnip.api.client.render.CachedBuffers;
+import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
+import net.minecraft.client.renderer.entity.state.EntityRenderState;
+import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
+import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.Direction;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.phys.Vec3;
 import rbasamoyai.createbigcannons.CreateBigCannons;
@@ -24,17 +26,29 @@ import rbasamoyai.createbigcannons.index.CBCBlockPartials;
 import rbasamoyai.createbigcannons.index.CBCBlocks;
 import rbasamoyai.createbigcannons.utils.CBCUtils;
 
-public class DropMortarShellRenderer extends EntityRenderer<DropMortarShellProjectile> {
+public class DropMortarShellRenderer extends EntityRenderer<DropMortarShellProjectile, DropMortarShellRenderer.DropMortarShellRenderState> {
 
 	public DropMortarShellRenderer(EntityRendererProvider.Context context) {
 		super(context);
 	}
 
 	@Override
-	public void render(DropMortarShellProjectile entity, float entityYaw, float partialTicks, PoseStack poseStack,
-					   MultiBufferSource buffers, int packedLight) {
-		boolean isTracer = entity.hasTracer();
-		Vec3 vel = entity.getOrientation();
+	public DropMortarShellRenderState createRenderState() {
+		return new DropMortarShellRenderState();
+	}
+
+	@Override
+	public void extractRenderState(DropMortarShellProjectile entity, DropMortarShellRenderState state, float partialTicks) {
+		super.extractRenderState(entity, state, partialTicks);
+		state.isTracer = entity.hasTracer();
+		state.orientation = entity.getOrientation();
+		state.frame = (int) ((entity.getId() + entity.level().getGameTime()) % 4L);
+	}
+
+	@Override
+	public void submit(DropMortarShellRenderState state, PoseStack poseStack, SubmitNodeCollector submitNodeCollector, CameraRenderState camera) {
+		boolean isTracer = state.isTracer;
+		Vec3 vel = state.orientation;
 		if (vel.lengthSqr() < 1e-4d)
 			vel = new Vec3(0, -1, 0);
 
@@ -47,38 +61,37 @@ public class DropMortarShellRenderer extends EntityRenderer<DropMortarShellProje
 			poseStack.mulPose(CBCUtils.mat4x4fFacing(vel.normalize()));
 		}
 
-		CachedBuffers.partial(CBCBlockPartials.DROP_MORTAR_SHELL_FLYING, CBCBlocks.DROP_MORTAR_SHELL.getDefaultState().setValue(BlockStateProperties.FACING, Direction.NORTH))
-			.light(isTracer ? LightTexture.FULL_BRIGHT : packedLight)
-			.renderInto(poseStack, buffers.getBuffer(RenderType.cutout()));
+		int shellLight = isTracer ? 0x00F000F0 : state.lightCoords;
+		submitNodeCollector.submitCustomGeometry(poseStack, RenderTypes.cutoutMovingBlock(), (pose, builder) -> {
+			PoseStack ps = new PoseStack();
+			ps.last().pose().set(pose.pose());
+			ps.last().normal().set(pose.normal());
+			rbasamoyai.createbigcannons.utils.CBCCachedBuffers.partial(CBCBlockPartials.DROP_MORTAR_SHELL_FLYING, CBCBlocks.DROP_MORTAR_SHELL.getDefaultState().setValue(BlockStateProperties.FACING, Direction.NORTH))
+				.light(shellLight)
+				.renderInto(ps, builder);
+		});
 		poseStack.popPose();
 
 		if (isTracer) {
-			int frame = (int) ((entity.getId() + entity.level().getGameTime()) % 4L);
-			ResourceLocation textureLoc = CreateBigCannons.resource(String.format("textures/entity/tracer_glow%d.png", frame));
-			RenderType renderType = RenderType.entityCutoutNoCull(textureLoc);
+			int frame = state.frame;
+			Identifier textureLoc = CreateBigCannons.resource(String.format("textures/entity/tracer_glow%d.png", frame));
+			RenderType renderType = RenderTypes.entityCutout(textureLoc);
 
 			poseStack.pushPose();
-			poseStack.mulPose(this.entityRenderDispatcher.cameraOrientation());
+			poseStack.mulPose(camera.orientation);
 			poseStack.scale(1.5f, 1.5f, 1.5f);
 
-			PoseStack.Pose lastPose = poseStack.last();
-			Matrix4f pose = lastPose.pose();
-			Matrix3f normal = lastPose.normal();
-			VertexConsumer builder = buffers.getBuffer(renderType);
-
-			vertex(builder, pose, LightTexture.FULL_BRIGHT, -0.5f, -0.5f, 0, 1);
-			vertex(builder, pose, LightTexture.FULL_BRIGHT, -0.5f, 0.5f, 0, 0);
-			vertex(builder, pose, LightTexture.FULL_BRIGHT, 0.5f, 0.5f, 1, 0);
-			vertex(builder, pose, LightTexture.FULL_BRIGHT, 0.5f, -0.5f, 1, 1);
+			submitNodeCollector.submitCustomGeometry(poseStack, renderType, (pose, builder) -> {
+				Matrix4f poseMat = pose.pose();
+				vertex(builder, poseMat, 0x00F000F0, -0.5f, -0.5f, 0, 1);
+				vertex(builder, poseMat, 0x00F000F0, -0.5f, 0.5f, 0, 0);
+				vertex(builder, poseMat, 0x00F000F0, 0.5f, 0.5f, 1, 0);
+				vertex(builder, poseMat, 0x00F000F0, 0.5f, -0.5f, 1, 1);
+			});
 
 			poseStack.popPose();
 		}
-		super.render(entity, entityYaw, partialTicks, poseStack, buffers, packedLight);
-	}
-
-	@Override
-	public ResourceLocation getTextureLocation(DropMortarShellProjectile entity) {
-		return null;
+		super.submit(state, poseStack, submitNodeCollector, camera);
 	}
 
     @Override
@@ -94,5 +107,11 @@ public class DropMortarShellRenderer extends EntityRenderer<DropMortarShellProje
             .setLight(packedLight)
             .setNormal(0.0f, 1.0f, 0.0f);
     }
+
+	public static class DropMortarShellRenderState extends EntityRenderState {
+		public boolean isTracer;
+		public Vec3 orientation = Vec3.ZERO;
+		public int frame;
+	}
 
 }

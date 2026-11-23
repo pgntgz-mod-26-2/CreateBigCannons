@@ -64,7 +64,7 @@ public class FinishedCannonCastBlockEntity extends SmartBlockEntity {
 	public void initialize() {
 		super.initialize();
 		this.sendData();
-		if (this.getLevel().isClientSide) this.invalidateRenderBoundingBox();
+		if (this.getLevel().isClientSide()) this.invalidateRenderBoundingBox();
 	}
 
 	@Override
@@ -90,22 +90,22 @@ public class FinishedCannonCastBlockEntity extends SmartBlockEntity {
 	protected void write(CompoundTag tag, HolderLookup.Provider registries, boolean clientPacket) {
 		super.write(tag, registries, clientPacket);
 		if (this.isCentralBlock()) {
-			tag.put("RootBlock", NbtUtils.writeBlockPos(this.getRootBlock()));
+			tag.store("RootBlock", BlockPos.CODEC, this.getRootBlock());
 			tag.putInt("Height", this.height);
 			tag.putString("RenderedShape", CBCRegistries.cannonCastShapes().getKey(this.renderedShape).toString());
 		} else {
-			tag.put("CentralBlock", NbtUtils.writeBlockPos(this.centralBlock));
+			tag.store("CentralBlock", BlockPos.CODEC, this.centralBlock);
 		}
 	}
 
 	@Override
 	protected void read(CompoundTag tag, HolderLookup.Provider registries, boolean clientPacket) {
 		super.read(tag, registries, clientPacket);
-		this.centralBlock = tag.contains("CentralBlock") ? NbtUtils.readBlockPos(tag, "CentralBlock").get() : null;
-		this.rootBlock = tag.contains("RootBlock") ? NbtUtils.readBlockPos(tag, "RootBlock").get() : this.worldPosition;
-		this.height = tag.getInt("Height");
+		this.centralBlock = tag.read("CentralBlock", BlockPos.CODEC).orElse(null);
+		this.rootBlock = tag.read("RootBlock", BlockPos.CODEC).orElse(this.worldPosition);
+		this.height = tag.getIntOr("Height", 0);
 		this.renderedShape = tag.contains("RenderedShape")
-			? CBCRegistries.cannonCastShapes().get(CBCUtils.location(tag.getString("RenderedShape")))
+			? CBCRegistries.cannonCastShapes().getValue(CBCUtils.location(tag.getStringOr("RenderedShape", "")))
 			: CannonCastShape.VERY_SMALL;
 	}
 

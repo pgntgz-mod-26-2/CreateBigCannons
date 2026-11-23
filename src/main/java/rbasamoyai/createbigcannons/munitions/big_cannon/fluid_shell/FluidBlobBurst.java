@@ -43,17 +43,17 @@ public class FluidBlobBurst extends CBCProjectileBurst {
 	}
 
 	@Override
-	public void addAdditionalSaveData(CompoundTag tag) {
-		super.addAdditionalSaveData(tag);
-		tag.putByte("Size", this.getBlobSize());
-		tag.put("Fluid", this.getFluidStack().writeTag(new CompoundTag(), this.level().registryAccess()));
+	public void addAdditionalSaveData(net.minecraft.world.level.storage.ValueOutput output) {
+		super.addAdditionalSaveData(output);
+		output.putByte("Size", this.getBlobSize());
+		output.store("Fluid", CompoundTag.CODEC, this.getFluidStack().writeTag(new CompoundTag(), this.level().registryAccess()));
 	}
 
 	@Override
-	public void readAdditionalSaveData(CompoundTag tag) {
-		super.readAdditionalSaveData(tag);
-		this.setBlobSize(tag.getByte("Size"));
-		this.setFluidStack(EndFluidStack.readTag(tag.getCompound("Fluid"), this.level().registryAccess()));
+	public void readAdditionalSaveData(net.minecraft.world.level.storage.ValueInput input) {
+		super.readAdditionalSaveData(input);
+		this.setBlobSize(input.getByteOr("Size", (byte) 0));
+		this.setFluidStack(input.read("Fluid", CompoundTag.CODEC).map(t -> EndFluidStack.readTag(t, this.level().registryAccess())).orElse(EndFluidStack.EMPTY));
 	}
 
 	protected void setBlobSize(byte size) {
@@ -75,12 +75,12 @@ public class FluidBlobBurst extends CBCProjectileBurst {
 		this.clippedThisTick.clear();
 		super.tick();
 
-		if (!this.level().isClientSide) {
+		if (!this.level().isClientSide()) {
 			if (this.level().getGameTime() % 3 == 0) {
 				NetworkPlatform.sendToClientTracking(ClientboundFluidBlobStackSyncPacket.entity(this), this);
 			}
 		}
-		if (this.level().isClientSide) {
+		if (this.level().isClientSide()) {
 			if (!this.getFluidStack().isEmpty()) {
 				for (SubProjectile subProjectile : this.subProjectiles) {
 					double[] disp = subProjectile.displacement();
@@ -125,14 +125,14 @@ public class FluidBlobBurst extends CBCProjectileBurst {
 
 	@Override
 	protected void onSubProjectileHit(HitResult result, SubProjectile subProjectile) {
-		if (!this.level().isClientSide)
+		if (!this.level().isClientSide())
 			FluidBlobEffectRegistry.effectOnAllHit(this, subProjectile, result);
 		super.onSubProjectileHit(result, subProjectile);
 	}
 
 	@Override
 	protected void onSubProjectileHitBlock(BlockHitResult result, SubProjectile subProjectile) {
-		if (!this.level().isClientSide)
+		if (!this.level().isClientSide())
 			FluidBlobEffectRegistry.effectOnHitBlock(this, subProjectile, result);
 		super.onSubProjectileHitBlock(result, subProjectile);
 	}
@@ -140,7 +140,7 @@ public class FluidBlobBurst extends CBCProjectileBurst {
 	@Override
 	protected void onSubProjectileHitEntity(EntityHitResult result, SubProjectile subProjectile) {
 		this.clippedThisTick.add(result.getEntity());
-		if (!this.level().isClientSide)
+		if (!this.level().isClientSide())
 			FluidBlobEffectRegistry.effectOnHitEntity(this, subProjectile, result);
 		super.onSubProjectileHitEntity(result, subProjectile);
 	}

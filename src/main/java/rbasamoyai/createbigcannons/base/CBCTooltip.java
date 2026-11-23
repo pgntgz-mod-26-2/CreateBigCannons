@@ -6,7 +6,7 @@ import com.simibubi.create.content.equipment.goggles.GogglesItem;
 import com.simibubi.create.foundation.item.TooltipHelper;
 import com.simibubi.create.foundation.utility.CreateLang;
 
-import net.createmod.catnip.lang.FontHelper;
+import net.createmod.catnip.api.client.lang.FontHelper;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
@@ -73,7 +73,7 @@ public class CBCTooltip {
 
 	public static <T extends Block & BigCannonBlock> void appendCannonBlockText(ItemStack stack, TooltipContext ctx,
 																				List<Component> tooltip, TooltipFlag flag, T block) {
-		boolean desc = Screen.hasShiftDown();
+		boolean desc = Minecraft.getInstance().hasShiftDown();
 		addHoldShift(desc, tooltip);
 		if (!desc) {
 			return;
@@ -137,7 +137,7 @@ public class CBCTooltip {
 
 	public static <T extends Block & AutocannonBlock> void appendTextAutocannon(ItemStack stack, TooltipContext ctx,
 																				List<Component> tooltip, TooltipFlag flag, T block) {
-		boolean desc = Screen.hasShiftDown();
+		boolean desc = Minecraft.getInstance().hasShiftDown();
 		addHoldShift(desc, tooltip);
 		if (!desc) {
 			return;
@@ -173,11 +173,11 @@ public class CBCTooltip {
 
 	public static void appendMortarStoneText(ItemStack stack, TooltipContext ctx, List<Component> tooltip,
 											 TooltipFlag flag) {
-		if (!Screen.hasShiftDown()) {
+		if (!Minecraft.getInstance().hasShiftDown()) {
 			return;
 		}
 		FontHelper.Palette palette = getPalette();
-		String key = stack.getDescriptionId() + ".tooltip.maximumCharges";
+		String key = stack.getItem().getDescriptionId() + ".tooltip.maximumCharges";
 		tooltip.add(Component.translatable(key).withStyle(ChatFormatting.GRAY));
 		MortarStoneProperties properties = CBCMunitionPropertiesHandlers.MORTAR_STONE.getPropertiesOf(CBCEntityTypes.MORTAR_STONE.get());
 		String value = String.format("%.2f", properties.maxCharges() * 20f);
@@ -186,11 +186,11 @@ public class CBCTooltip {
 
 	public static void appendRamRodText(ItemStack stack, TooltipContext ctx, List<Component> tooltip,
 										TooltipFlag flag) {
-		if (!Screen.hasShiftDown()) {
+		if (!Minecraft.getInstance().hasShiftDown()) {
 			return;
 		}
 		FontHelper.Palette palette = getPalette();
-		String keyBase = stack.getDescriptionId() + ".tooltip.";
+		String keyBase = stack.getItem().getDescriptionId() + ".tooltip.";
 
 		String key = keyBase + "pushStrength";
 		tooltip.add(Component.literal(I18n.get(key)).withStyle(ChatFormatting.GRAY));
@@ -207,11 +207,11 @@ public class CBCTooltip {
 
 	public static void appendWormText(ItemStack stack, TooltipContext ctx, List<Component> tooltip,
 									  TooltipFlag flag) {
-		if (!Screen.hasShiftDown()) {
+		if (!Minecraft.getInstance().hasShiftDown()) {
 			return;
 		}
 		FontHelper.Palette palette = getPalette();
-		String keyBase = stack.getDescriptionId() + ".tooltip.";
+		String keyBase = stack.getItem().getDescriptionId() + ".tooltip.";
 
 		String key = keyBase + "reach";
 		tooltip.add(Component.literal(I18n.get(key)).withStyle(ChatFormatting.GRAY));
@@ -223,19 +223,19 @@ public class CBCTooltip {
 	}
 
 	public static void appendImpactFuzeText(ItemStack stack, TooltipContext ctx, List<Component> tooltip, TooltipFlag flag, float detChance, int fuzeDurability) {
-		if (!Screen.hasShiftDown()) return;
+		if (!Minecraft.getInstance().hasShiftDown()) return;
 		FontHelper.Palette palette = getPalette();
-		String chanceKey = stack.getDescriptionId() + ".tooltip.chance";
+		String chanceKey = stack.getItem().getDescriptionId() + ".tooltip.chance";
 		tooltip.add(Component.literal(I18n.get(chanceKey)).withStyle(ChatFormatting.GRAY));
 		tooltip.addAll(TooltipHelper.cutStringTextComponent(I18n.get(chanceKey + ".value", (int) (detChance * 100.0f)), palette.primary(), palette.highlight(), 1));
-		String durabilityKey = stack.getDescriptionId() + ".tooltip.durability";
+		String durabilityKey = stack.getItem().getDescriptionId() + ".tooltip.durability";
 		tooltip.add(Component.literal(I18n.get(durabilityKey)).withStyle(ChatFormatting.GRAY));
 		tooltip.addAll(TooltipHelper.cutStringTextComponent(I18n.get(durabilityKey + ".value", fuzeDurability), palette.primary(), palette.highlight(), 1));
 	}
 
 	public static void appendCannonCarriageText(ItemStack stack, TooltipContext ctx, List<Component> tooltip,
 												TooltipFlag flag, BlockItem block) {
-		if (!Screen.hasShiftDown()) {
+		if (!Minecraft.getInstance().hasShiftDown()) {
 			return;
 		}
 		FontHelper.Palette palette = getPalette();
@@ -258,7 +258,7 @@ public class CBCTooltip {
 	public static void appendMuzzleVelocityText(ItemStack stack, TooltipContext ctx, List<Component> tooltip,
 												TooltipFlag flag,
 												BigCannonPropellantBlock propellant) {
-		if (!Screen.hasShiftDown()) {
+		if (!Minecraft.getInstance().hasShiftDown()) {
 			return;
 		}
 		FontHelper.Palette palette = getPalette();
@@ -273,7 +273,7 @@ public class CBCTooltip {
 	public static void appendPropellantStressText(ItemStack stack, TooltipContext ctx, List<Component> tooltip,
 												  TooltipFlag flag,
 												  BigCannonPropellantBlock propellant) {
-		if (!Screen.hasShiftDown()) {
+		if (!Minecraft.getInstance().hasShiftDown()) {
 			return;
 		}
 		FontHelper.Palette palette = getPalette();
@@ -287,7 +287,7 @@ public class CBCTooltip {
 
 	public static void appendBigCartridgePropellantPowerText(ItemStack stack, TooltipContext ctx, List<Component> tooltip, TooltipFlag flag,
                                                              BigCartridgeBlock propellant) {
-		if (!Screen.hasShiftDown()) return;
+		if (!Minecraft.getInstance().hasShiftDown()) return;
 		FontHelper.Palette palette = getPalette();
 		String key = "block." + CreateBigCannons.MOD_ID + ".propellant.tooltip.power";
 		tooltip.add(Component.literal(I18n.get(key)).withStyle(ChatFormatting.GRAY));

@@ -1,16 +1,19 @@
 package rbasamoyai.createbigcannons.crafting.casting;
 
+import java.util.ArrayList;
 import java.util.List;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 
-import net.createmod.catnip.platform.NeoForgeCatnipServices;
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.block.model.BakedQuad;
+import net.createmod.catnip.platform.CatnipServices;
+import net.createmod.catnip.impl.client.render.MultiBufferSource;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.block.dispatch.BlockStateModel;
+import net.minecraft.client.renderer.block.dispatch.BlockStateModelPart;
+import net.minecraft.client.resources.model.geometry.BakedQuad;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.client.renderer.texture.OverlayTexture;
-import net.minecraft.client.resources.model.BakedModel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.util.Mth;
@@ -28,22 +31,23 @@ public class CannonCastBlockEntityRenderer extends AbstractCannonCastBlockEntity
             return;
         FluidStack fstack = castc.fluid.getFluid();
         if (!fstack.isEmpty())
-            NeoForgeCatnipServices.FLUID_RENDERER.renderFluidBox(fstack, 0f, 0f, 0f, width, height, width,
+            net.createmod.catnip.api.client.render.FluidRenderHelper.renderFluidBox(fstack.getFluid().defaultFluidState(), 0f, 0f, 0f, width, height, width,
                 buffers, stack, light, false, true);
     }
 
 	@Override
 	protected void renderPreview(PoseStack ms, float alpha, VertexConsumer vCons, BlockState state, int light, BlockPos pos) {
-		RandomSource rand = RandomSource.create();
-		BakedModel model = this.dispatcher.getBlockModel(state);
+		RandomSource rand = RandomSource.create(42L);
+		BlockStateModel model = Minecraft.getInstance().getModelManager().getBlockStateModelSet().get(state);
+		List<BlockStateModelPart> parts = new ArrayList<>();
+		model.collectParts(rand, parts);
 
-		for (Direction dir : Direction.values()) {
-			rand.setSeed(42L);
-			renderQuadList(ms.last(), vCons, 1f, 1f, 1f, alpha, model.getQuads(state, dir, rand), light);
+		for (BlockStateModelPart part : parts) {
+			for (Direction dir : Direction.values()) {
+				renderQuadList(ms.last(), vCons, 1f, 1f, 1f, alpha, part.getQuads(dir), light);
+			}
+			renderQuadList(ms.last(), vCons, 1f, 1f, 1f, alpha, part.getQuads(null), light);
 		}
-
-		rand.setSeed(42L);
-		renderQuadList(ms.last(), vCons, 1f, 1f, 1f, alpha, model.getQuads(state, null, rand), light);
 	}
 
 	// Taken from GhostBlockRenderer.TransparentGhostBlockRenderer
@@ -52,7 +56,7 @@ public class CannonCastBlockEntityRenderer extends AbstractCannonCastBlockEntity
 			float f;
 			float f1;
 			float f2;
-			if (quad.isTinted()) {
+			if (quad.materialInfo().tintIndex() != -1) {
 				f = Mth.clamp(red, 0.0F, 1.0F);
 				f1 = Mth.clamp(green, 0.0F, 1.0F);
 				f2 = Mth.clamp(blue, 0.0F, 1.0F);
@@ -62,8 +66,11 @@ public class CannonCastBlockEntityRenderer extends AbstractCannonCastBlockEntity
 				f2 = 1.0F;
 			}
 
-			// TODO: Figure out if this is true or false for the new putBulkData method
-			consumer.putBulkData(pose, quad, f, f1, f2, alpha, packedLight, OverlayTexture.NO_OVERLAY, false);
+			com.mojang.blaze3d.vertex.QuadInstance instance = new com.mojang.blaze3d.vertex.QuadInstance();
+			instance.setColor(net.minecraft.util.ARGB.colorFromFloat(alpha, f, f1, f2));
+			instance.setLightCoords(packedLight);
+			instance.setOverlayCoords(OverlayTexture.NO_OVERLAY);
+			consumer.putBakedQuad(pose, quad, instance);
 		}
 	}
 

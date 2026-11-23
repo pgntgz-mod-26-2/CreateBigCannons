@@ -31,15 +31,15 @@ public class FluidShellProjectile extends FuzedBigCannonProjectile {
 	}
 
 	@Override
-	public void addAdditionalSaveData(CompoundTag tag) {
-		super.addAdditionalSaveData(tag);
-		tag.put("Fluid", this.fluidStack.writeTag(new CompoundTag(), this.level().registryAccess()));
+	public void addAdditionalSaveData(net.minecraft.world.level.storage.ValueOutput output) {
+		super.addAdditionalSaveData(output);
+		output.store("Fluid", CompoundTag.CODEC, this.fluidStack.writeTag(new CompoundTag(), this.level().registryAccess()));
 	}
 
 	@Override
-	public void readAdditionalSaveData(CompoundTag tag) {
-		super.readAdditionalSaveData(tag);
-		this.fluidStack = EndFluidStack.readTag(tag.getCompound("Fluid"), this.level().registryAccess());
+	public void readAdditionalSaveData(net.minecraft.world.level.storage.ValueInput input) {
+		super.readAdditionalSaveData(input);
+		this.fluidStack = input.read("Fluid", CompoundTag.CODEC).map(t -> EndFluidStack.readTag(t, this.level().registryAccess())).orElse(EndFluidStack.EMPTY);
 	}
 
 	public void setFluidStack(EndFluidStack fstack) { this.fluidStack = fstack; }

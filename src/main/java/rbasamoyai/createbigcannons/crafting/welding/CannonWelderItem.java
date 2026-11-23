@@ -17,7 +17,7 @@ public class CannonWelderItem extends Item {
 		super(properties);
 	}
 
-	@Override public boolean canAttackBlock(BlockState state, Level level, BlockPos pos, Player player) { return false; }
+	@Override public boolean canDestroyBlock(net.minecraft.world.item.ItemStack stack, BlockState state, Level level, BlockPos pos, net.minecraft.world.entity.LivingEntity entity) { return false; }
 
 	//@Override public boolean canBeDepleted() { return true; } // fixme
 
@@ -44,7 +44,7 @@ public class CannonWelderItem extends Item {
 		if (!(fstate.getBlock() instanceof WeldableBlock wblockf)) return false;
 		BlockState tstate = level.getBlockState(to);
 		if (!(tstate.getBlock() instanceof WeldableBlock wblockt)) return false;
-		Direction dir = Direction.getNearest(to.getX() - from.getX(), to.getY() - from.getY(), to.getZ() - from.getZ());
+		Direction dir = Direction.getNearest(to.getX() - from.getX(), to.getY() - from.getY(), to.getZ() - from.getZ(), Direction.NORTH);
 		if (!wblockf.canWeldSide(level, dir, fstate, tstate, from)
 			|| !wblockt.canWeldSide(level, dir.getOpposite(), tstate, fstate, to)) return false;
 		if (!simulate) {

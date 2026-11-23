@@ -12,17 +12,17 @@ import com.simibubi.create.content.processing.burner.BlazeBurnerBlock;
 import com.simibubi.create.content.redstone.nixieTube.NixieTubeBlockEntity;
 import com.simibubi.create.foundation.ponder.CreateSceneBuilder;
 
-import net.createmod.catnip.math.Pointing;
-import net.createmod.catnip.math.VecHelper;
-import net.createmod.ponder.api.ParticleEmitter;
-import net.createmod.ponder.api.PonderPalette;
-import net.createmod.ponder.api.element.ElementLink;
-import net.createmod.ponder.api.element.WorldSectionElement;
-import net.createmod.ponder.api.scene.SceneBuilder;
-import net.createmod.ponder.api.scene.SceneBuildingUtil;
-import net.createmod.ponder.api.scene.Selection;
-import net.createmod.ponder.foundation.instruction.FadeOutOfSceneInstruction;
-import net.createmod.ponder.foundation.instruction.HighlightValueBoxInstruction;
+import net.createmod.catnip.api.math.Pointing;
+import net.createmod.catnip.api.math.VecHelper;
+import net.createmod.ponder.api.client.scene.ParticleEmitter;
+import net.createmod.ponder.api.client.PonderPalette;
+import net.createmod.ponder.api.client.element.ElementLink;
+import net.createmod.ponder.api.client.element.WorldSectionElement;
+import net.createmod.ponder.api.client.scene.SceneBuilder;
+import net.createmod.ponder.api.client.scene.SceneBuildingUtil;
+import net.createmod.ponder.api.client.scene.Selection;
+import net.createmod.ponder.impl.client.instruction.FadeOutOfSceneInstruction;
+import net.createmod.ponder.impl.client.instruction.HighlightValueBoxInstruction;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Direction.Axis;
@@ -41,7 +41,7 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
-import net.minecraft.world.level.block.state.properties.DirectionProperty;
+import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.level.block.state.properties.Property;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -702,7 +702,7 @@ public class CannonCraftingScenes {
 		Selection deployer = util.select().position(deployerPos);
 		scene.overlay().showControls(util.vector().topOf(deployerPos), Pointing.DOWN, 40).withItem(breechblock);
 		scene.idle(30);
-		scene.world().modifyBlockEntityNBT(deployer, DeployerBlockEntity.class, tag -> tag.put("HeldItem", breechblock.saveOptional(scene.world().getHolderLookupProvider())));
+		scene.world().modifyBlockEntityNBT(deployer, DeployerBlockEntity.class, tag -> tag.put("HeldItem", ItemStack.OPTIONAL_CODEC.encodeStart(scene.world().getHolderLookupProvider().createSerializationContext(net.minecraft.nbt.NbtOps.INSTANCE), breechblock).getOrThrow()));
 		scene.idle(15);
 
 		scene.world().setKineticSpeed(deployerGearDown, -16);
@@ -826,7 +826,7 @@ public class CannonCraftingScenes {
 		Selection deployer = util.select().position(deployerPos);
 		scene.overlay().showControls(util.vector().topOf(deployerPos), Pointing.DOWN, 40).withItem(mechanism);
 		scene.idle(30);
-		scene.world().modifyBlockEntityNBT(deployer, DeployerBlockEntity.class, tag -> tag.put("HeldItem", mechanism.saveOptional(scene.world().getHolderLookupProvider())));
+		scene.world().modifyBlockEntityNBT(deployer, DeployerBlockEntity.class, tag -> tag.put("HeldItem", ItemStack.OPTIONAL_CODEC.encodeStart(scene.world().getHolderLookupProvider().createSerializationContext(net.minecraft.nbt.NbtOps.INSTANCE), mechanism).getOrThrow()));
 		scene.idle(15);
 
 		scene.world().setKineticSpeed(deployerGearDown, -16);
@@ -989,7 +989,7 @@ public class CannonCraftingScenes {
 		scene.markAsFinished();
 	}
 
-	private static final DirectionProperty FACING = BlockStateProperties.FACING;
+	private static final EnumProperty<Direction> FACING = BlockStateProperties.FACING;
 	private static final BooleanProperty POWERED = BlockStateProperties.POWERED;
 	private static final BooleanProperty ATTACHED = CannonBuilderHeadBlock.ATTACHED;
 	private static final BooleanProperty ALONG_FIRST = DirectionalAxisKineticBlock.AXIS_ALONG_FIRST_COORDINATE;
@@ -1003,7 +1003,7 @@ public class CannonCraftingScenes {
 	}
 
 	private static Consumer<CompoundTag> putItemInDeployer(ItemStack stack, SceneBuilder scene) {
-		return tag -> tag.put("HeldItem", stack.saveOptional(scene.world().getHolderLookupProvider()));
+		return tag -> tag.put("HeldItem", ItemStack.OPTIONAL_CODEC.encodeStart(scene.world().getHolderLookupProvider().createSerializationContext(net.minecraft.nbt.NbtOps.INSTANCE), stack).getOrThrow());
 	}
 
 	private static Consumer<CompoundTag> setUnfinishedCannonShape(CannonCastShape shape) {
@@ -1011,7 +1011,7 @@ public class CannonCraftingScenes {
 	}
 
 	private static Consumer<CompoundTag> setCentralBlock(BlockPos pos) {
-		return tag -> tag.put("CentralBlock", NbtUtils.writeBlockPos(pos));
+		return tag -> tag.put("CentralBlock", BlockPos.CODEC.encodeStart(net.minecraft.nbt.NbtOps.INSTANCE, pos).getOrThrow());
 	}
 
 	private static Consumer<CompoundTag> setFinishedCannonShape(CannonCastShape shape) {
@@ -1025,8 +1025,8 @@ public class CannonCraftingScenes {
 	public static Consumer<CompoundTag> setConnectionInTag(Direction dir, boolean connected) {
 		String name = dir.getSerializedName();
 		return nbt -> {
-			ListTag weldedTowards = nbt.getList("Connections", Tag.TAG_STRING);
-			weldedTowards.removeIf(t -> t.getType() == StringTag.TYPE && t.getAsString().equals(name));
+			ListTag weldedTowards = nbt.getListOrEmpty("Connections");
+			weldedTowards.removeIf(t -> t instanceof StringTag st && st.value().equals(name));
 			if (connected) weldedTowards.add(StringTag.valueOf(name));
 		};
 	}
@@ -1034,8 +1034,8 @@ public class CannonCraftingScenes {
 	public static Consumer<CompoundTag> setWeldInTag(Direction dir, boolean welded) {
 		String name = dir.getSerializedName();
 		return nbt -> {
-			ListTag weldedTowards = nbt.getList("Welds", Tag.TAG_STRING);
-			weldedTowards.removeIf(t -> t.getType() == StringTag.TYPE && t.getAsString().equals(name));
+			ListTag weldedTowards = nbt.getListOrEmpty("Welds");
+			weldedTowards.removeIf(t -> t instanceof StringTag st && st.value().equals(name));
 			if (welded) weldedTowards.add(StringTag.valueOf(name));
 		};
 	}

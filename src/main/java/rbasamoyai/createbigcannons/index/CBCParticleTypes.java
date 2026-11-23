@@ -5,12 +5,8 @@ import java.util.function.Supplier;
 import com.simibubi.create.foundation.particle.ICustomParticleData;
 import com.simibubi.create.foundation.utility.CreateLang;
 
-import net.minecraft.client.Minecraft;
-import net.minecraft.client.particle.ParticleEngine;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleType;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
 import rbasamoyai.createbigcannons.effects.particles.explosions.CannonBlastWaveEffectParticleData;
 import rbasamoyai.createbigcannons.effects.particles.explosions.FlakCloudParticleData;
 import rbasamoyai.createbigcannons.effects.particles.explosions.FluidCloudParticleData;
@@ -44,7 +40,6 @@ import rbasamoyai.createbigcannons.effects.particles.smoke.TrailSmokeParticleDat
 import rbasamoyai.createbigcannons.effects.particles.splashes.ProjectileSplashParticleData;
 import rbasamoyai.createbigcannons.effects.particles.splashes.SplashSprayParticleData;
 import rbasamoyai.createbigcannons.multiloader.IndexPlatform;
-import rbasamoyai.createbigcannons.multiloader.ParticlesPlatform;
 import rbasamoyai.createbigcannons.munitions.big_cannon.fluid_shell.FluidBlobParticleData;
 
 public enum CBCParticleTypes {
@@ -94,13 +89,6 @@ public enum CBCParticleTypes {
 		IndexPlatform.registerDeferredParticles();
 	}
 
-    @OnlyIn(Dist.CLIENT)
-	public static void registerFactories() {
-		ParticleEngine particles = Minecraft.getInstance().particleEngine;
-		for (CBCParticleTypes particle : values())
-			particle.entry.registerFactory(particles);
-	}
-
 	public ParticleType<?> get() {
 		return this.entry.object;
 	}
@@ -120,11 +108,6 @@ public enum CBCParticleTypes {
 
 			this.object = this.typeFactory.get().createType();
 			IndexPlatform.registerDeferredParticleType(this.name, this.object);
-		}
-
-        @OnlyIn(Dist.CLIENT)
-		public void registerFactory(ParticleEngine particles) {
-			ParticlesPlatform.register(this.typeFactory.get(), this.object, particles);
 		}
 	}
 

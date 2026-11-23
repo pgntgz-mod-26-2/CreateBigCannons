@@ -1,8 +1,8 @@
 package rbasamoyai.createbigcannons.effects.particles.plumes;
 
-import net.createmod.catnip.levelWrappers.WrappedClientLevel;
-import net.createmod.ponder.api.level.PonderLevel;
-import net.minecraft.client.ParticleStatus;
+import net.createmod.catnip.api.client.level.wrapper.WrappedClientLevel;
+import net.createmod.ponder.api.client.level.PonderLevel;
+import net.minecraft.server.level.ParticleStatus;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.particle.NoRenderParticle;
 import net.minecraft.client.particle.Particle;
@@ -73,7 +73,7 @@ public class BigCannonPlumeParticle extends NoRenderParticle {
 				this.level.addParticle(new CannonSmokeParticleData(this.power, smallScale, lifetime, 0.95f), this.x, this.y, this.z, vel.x, vel.y, vel.z);
 			} else {
 				this.level.addParticle(new CannonSmokeParticleData(this.power, smallScale, lifetime, 0.95f),
-					true, this.x, this.y, this.z, vel.x, vel.y, vel.z);
+					true, false, this.x, this.y, this.z, vel.x, vel.y, vel.z);
 			}
 			// TODO revert when Create #7232 is fixed
 		}
@@ -87,11 +87,11 @@ public class BigCannonPlumeParticle extends NoRenderParticle {
 					.add(right.scale((this.random.nextDouble() - this.random.nextDouble()) * scale2))
 					.add(up.scale((this.random.nextDouble() - this.random.nextDouble()) * scale2));
 				// TODO revert when Create #7232 is fixed
-//				this.level.addParticle(ParticleTypes.CLOUD, true, this.x, this.y, this.z, vel.x, vel.y, vel.z);
+//				this.level.addParticle(ParticleTypes.CLOUD, true, false, this.x, this.y, this.z, vel.x, vel.y, vel.z);
 				if (this.isPonderLevel) {
 					this.level.addParticle(ParticleTypes.CLOUD, this.x, this.y, this.z, vel.x, vel.y, vel.z);
 				} else {
-					this.level.addParticle(ParticleTypes.CLOUD, true, this.x, this.y, this.z, vel.x, vel.y, vel.z);
+					this.level.addParticle(ParticleTypes.CLOUD, true, false, this.x, this.y, this.z, vel.x, vel.y, vel.z);
 				}
 				// TODO revert when Create #7232 is fixed
 			}
@@ -104,11 +104,11 @@ public class BigCannonPlumeParticle extends NoRenderParticle {
 					.add(right.scale((this.random.nextDouble() - this.random.nextDouble()) * scale2))
 					.add(up.scale((this.random.nextDouble() - this.random.nextDouble()) * scale2));
 				// TODO revert when Create #7232 is fixed
-//				this.level.addParticle(ParticleTypes.FLAME, false, this.x, this.y, this.z, vel1.x, vel1.y, vel1.z);
+//				this.level.addParticle(ParticleTypes.FLAME, false, false, this.x, this.y, this.z, vel1.x, vel1.y, vel1.z);
 				if (this.isPonderLevel) {
 					this.level.addParticle(ParticleTypes.FLAME, this.x, this.y, this.z, vel1.x, vel1.y, vel1.z);
 				} else {
-					this.level.addParticle(ParticleTypes.FLAME, false, this.x, this.y, this.z, vel1.x, vel1.y, vel1.z);
+					this.level.addParticle(ParticleTypes.FLAME, false, false, this.x, this.y, this.z, vel1.x, vel1.y, vel1.z);
 				}
 				// TODO revert when Create #7232 is fixed
 			}
@@ -117,7 +117,7 @@ public class BigCannonPlumeParticle extends NoRenderParticle {
 	}
 
 	public static class Provider implements ParticleProvider<BigCannonPlumeParticleData> {
-		public Particle createParticle(BigCannonPlumeParticleData data, ClientLevel level, double x, double y, double z, double dx, double dy, double dz) {
+		public Particle createParticle(BigCannonPlumeParticleData data, ClientLevel level, double x, double y, double z, double dx, double dy, double dz, net.minecraft.util.RandomSource random) {
 			return new BigCannonPlumeParticle(level, x, y, z, dx, dy, dz, data.size(), data.power());
 		}
 	}

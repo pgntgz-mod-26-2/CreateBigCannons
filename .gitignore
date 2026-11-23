@@ -21,4 +21,5 @@ classes/
 
 *.cache/
 
+_local_deps/
 thetextvicdontsaythe.txt

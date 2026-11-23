@@ -7,8 +7,8 @@ import com.simibubi.create.content.contraptions.OrientedContraptionEntity;
 
 import com.simibubi.create.content.contraptions.StructureTransform;
 
-import net.createmod.catnip.math.VecHelper;
-import net.createmod.catnip.nbt.NBTHelper;
+import net.createmod.catnip.api.math.VecHelper;
+import net.createmod.catnip.api.nbt.NBTHelper;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
@@ -27,7 +27,8 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate.StructureBlockInfo;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.items.IItemHandler;
+import net.neoforged.neoforge.transfer.ResourceHandler;
+import net.neoforged.neoforge.transfer.item.ItemResource;
 import rbasamoyai.createbigcannons.cannon_control.ControlPitchContraption;
 import rbasamoyai.createbigcannons.cannons.InteractableCannonBlock;
 import rbasamoyai.createbigcannons.index.CBCEntityTypes;
@@ -44,7 +45,7 @@ public class PitchOrientedContraptionEntity extends OrientedContraptionEntity im
 	}
 
 	public static PitchOrientedContraptionEntity create(Level level, Contraption contraption, Direction initialOrientation, boolean updatesOwnRotation) {
-		PitchOrientedContraptionEntity entity = CBCEntityTypes.PITCH_ORIENTED_CONTRAPTION.create(level);
+		PitchOrientedContraptionEntity entity = CBCEntityTypes.PITCH_ORIENTED_CONTRAPTION.get().create(level, net.minecraft.world.entity.EntitySpawnReason.TRIGGERED);
 
 		entity.setContraption(contraption);
 		entity.setInitialOrientation(initialOrientation);
@@ -63,21 +64,21 @@ public class PitchOrientedContraptionEntity extends OrientedContraptionEntity im
 	protected void readAdditional(CompoundTag compound, boolean spawnPacket) {
 		super.readAdditional(compound, spawnPacket);
 		if (compound.contains("ControllerRelative"))
-			this.controllerPos = NbtUtils.readBlockPos(compound, "ControllerRelative").get().offset(this.blockPosition());
+			this.controllerPos = compound.read("ControllerRelative", BlockPos.CODEC).orElse(BlockPos.ZERO).offset(this.blockPosition());
 		else if (this.level().getBlockEntity(this.blockPosition().below(2)) instanceof ControlPitchContraption.Block controller && !this.isPassenger()) {
 			// Legacy, cannon mount
 			this.controllerPos = controller.getControllerBlockPos();
 		}
-		this.updatesOwnRotation = compound.getBoolean("UpdatesOwnRotation");
+		this.updatesOwnRotation = compound.getBooleanOr("UpdatesOwnRotation", false);
 	}
 
 	@Override
 	protected void writeAdditional(CompoundTag compound, HolderLookup.Provider registries, boolean spawnPacket) {
 		super.writeAdditional(compound, registries, spawnPacket);
 		if (this.controllerPos != null)
-			compound.put("ControllerRelative", NbtUtils.writeBlockPos(controllerPos.subtract(blockPosition())));
+			compound.store("ControllerRelative", BlockPos.CODEC, controllerPos.subtract(blockPosition()));
 		compound.putBoolean("UpdatesOwnRotation", this.updatesOwnRotation);
-        NBTHelper.writeEnum(compound, "InitialOrientation", this.getInitialOrientation()); // Write all initial orientations
+        compound.putString("InitialOrientation", this.getInitialOrientation().getSerializedName()); // Write all initial orientations
 	}
 
 	public ControlPitchContraption getController() {
@@ -105,12 +106,12 @@ public class PitchOrientedContraptionEntity extends OrientedContraptionEntity im
 
 		ControlPitchContraption controller = this.getController();
 		if (controller == null) {
-			if (!level.isClientSide) this.disassemble();
+			if (!level.isClientSide()) this.disassemble();
 			return;
 		}
 		if (!controller.isAttachedTo(this)) {
 			controller.attach(this);
-			if (level.isClientSide) this.setPos(this.getX(), this.getY(), this.getZ());
+			if (level.isClientSide()) this.setPos(this.getX(), this.getY(), this.getZ());
 		}
 	}
 
@@ -272,7 +273,7 @@ public class PitchOrientedContraptionEntity extends OrientedContraptionEntity im
 
     @Nullable
     @Override
-    public IItemHandler getItemHandler() {
+    public ResourceHandler<ItemResource> getItemHandler() {
         return this.contraption instanceof GetItemStorage storage ? storage.getItemStorage() : null;
     }
 

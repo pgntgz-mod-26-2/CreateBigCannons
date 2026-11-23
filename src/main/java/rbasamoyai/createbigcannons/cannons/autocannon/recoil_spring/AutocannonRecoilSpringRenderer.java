@@ -7,14 +7,14 @@ import org.joml.Vector3f;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.simibubi.create.foundation.blockEntity.renderer.SmartBlockEntityRenderer;
 
-import dev.engine_room.flywheel.api.visualization.VisualizationManager;
-import dev.engine_room.flywheel.lib.model.baked.PartialModel;
-import net.createmod.catnip.render.CachedBuffers;
-import net.createmod.catnip.render.SuperByteBuffer;
+import dev.engine_room.create_flywheel.api.visualization.VisualizationManager;
+import dev.engine_room.create_flywheel.lib.model.baked.PartialModel;
+import com.mojang.math.Axis;
+import net.createmod.catnip.api.client.render.CachedBuffers;
+import net.createmod.catnip.api.client.render.SuperByteBuffer;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
-import net.minecraft.client.renderer.block.BlockRenderDispatcher;
+import net.createmod.catnip.impl.client.render.MultiBufferSource;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.BlockPos;
@@ -24,6 +24,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import rbasamoyai.createbigcannons.cannons.autocannon.AutocannonBlock;
 import rbasamoyai.createbigcannons.index.CBCBlockPartials;
+import rbasamoyai.createbigcannons.utils.CBCCachedBuffers;
 
 public class AutocannonRecoilSpringRenderer extends SmartBlockEntityRenderer<AutocannonRecoilSpringBlockEntity> {
 
@@ -38,7 +39,7 @@ public class AutocannonRecoilSpringRenderer extends SmartBlockEntityRenderer<Aut
 
 		BlockState state = spring.getBlockState();
 		Direction facing = state.getValue(BlockStateProperties.FACING);
-		SuperByteBuffer ejectorBuf = CachedBuffers.partialFacing(getPartialModelForState(state), state, facing);
+		SuperByteBuffer ejectorBuf = CBCCachedBuffers.partialFacing(getPartialModelForState(state), state, facing);
 
 		Direction.Axis axis = facing.getAxis();
 
@@ -51,14 +52,15 @@ public class AutocannonRecoilSpringRenderer extends SmartBlockEntityRenderer<Aut
 
 		ms.pushPose();
 
+		ms.pushPose();
 		if (facing.getAxisDirection() == Direction.AxisDirection.NEGATIVE) {
-			ejectorBuf.rotateCentered(Mth.PI, axis.isVertical() ? Direction.EAST : Direction.UP);
+			ms.rotateAround(Axis.of((axis.isVertical() ? Direction.EAST : Direction.UP).step()).rotation(Mth.PI), 0.5f, 0.5f, 0.5f);
 		}
-		ejectorBuf.scale(fx, fy, fz)
-			.light(light)
-			.renderInto(ms, buffer.getBuffer(RenderType.cutoutMipped()));
+		ms.scale(fx, fy, fz);
+		ejectorBuf.light(light)
+			.renderInto(ms, buffer.getBuffer(RenderTypes.cutoutMovingBlock()));
+		ms.popPose();
 
-		BlockRenderDispatcher brd = Minecraft.getInstance().getBlockRenderer();
 		Vector3f normal = facing.step();
 		normal.mul((1 - scale) * -0.5f);
 		for (Map.Entry<BlockPos, BlockState> entry : spring.toAnimate.entrySet()) {
@@ -66,7 +68,7 @@ public class AutocannonRecoilSpringRenderer extends SmartBlockEntityRenderer<Aut
 			ms.pushPose();
 			BlockPos pos = entry.getKey();
 			ms.translate(pos.getX() + normal.x(), pos.getY() + normal.y(), pos.getZ() + normal.z());
-			brd.renderSingleBlock(entry.getValue(), ms, buffer, light, OverlayTexture.NO_OVERLAY);
+			CachedBuffers.block(entry.getValue()).light(light).renderInto(ms, buffer.getBuffer(RenderTypes.cutoutMovingBlock()));
 			ms.popPose();
 		}
 

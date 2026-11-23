@@ -14,12 +14,12 @@ import com.simibubi.create.content.kinetics.base.IRotate;
 import com.simibubi.create.content.kinetics.base.KineticBlockEntity;
 import com.simibubi.create.foundation.blockEntity.renderer.SafeBlockEntityRenderer;
 
-import dev.engine_room.flywheel.api.visualization.VisualizationManager;
-import net.createmod.catnip.animation.AnimationTickHolder;
-import net.createmod.catnip.render.CachedBuffers;
-import net.createmod.catnip.render.SuperByteBuffer;
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
+import dev.engine_room.create_flywheel.api.visualization.VisualizationManager;
+import net.createmod.catnip.api.client.animation.AnimationTickHolder;
+import net.createmod.catnip.api.client.render.CachedBuffers;
+import net.createmod.catnip.api.client.render.SuperByteBuffer;
+import net.createmod.catnip.impl.client.render.MultiBufferSource;
+import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.block.state.BlockState;
@@ -39,11 +39,11 @@ public class CannonMountBlockEntityRenderer extends SafeBlockEntityRenderer<Cann
 		Direction vertical = state.getValue(BlockStateProperties.VERTICAL_DIRECTION);
 		boolean upsideDown = vertical == Direction.UP;
 
-		VertexConsumer solidBuf = buffer.getBuffer(RenderType.solid());
+		VertexConsumer solidBuf = buffer.getBuffer(net.minecraft.client.renderer.rendertype.RenderTypes.cutoutMovingBlock());
 
 		ms.pushPose();
 
-		SuperByteBuffer yawShaft = CachedBuffers.partialFacing(AllPartialModels.SHAFT_HALF, state, vertical);
+		SuperByteBuffer yawShaft = rbasamoyai.createbigcannons.utils.CBCCachedBuffers.partialFacing(AllPartialModels.SHAFT_HALF, state, vertical);
 		KineticBlockEntity yawInterface = be.getYawInterface();
 		kineticRotationTransform(yawShaft, yawInterface, Direction.Axis.Y, getAngleForBe(yawInterface, be.getBlockPos(), Direction.Axis.Y), light)
 			.renderInto(ms, solidBuf);
@@ -56,28 +56,32 @@ public class CannonMountBlockEntityRenderer extends SafeBlockEntityRenderer<Cann
 
 		float yaw = getMountYaw(be);
 		Quaternionf qyaw = upsideDown ? Axis.ZP.rotationDegrees(180).mul(Axis.YP.rotationDegrees(yaw)) : Axis.YP.rotationDegrees(-yaw);
-		CachedBuffers.partial(CBCBlockPartials.ROTATING_MOUNT, state)
-			.translate(0.0d, upsideDown ? -1.0d : 1.0d, 0.0d)
+		ms.pushPose();
+		ms.translate(0.0d, upsideDown ? -1.0d : 1.0d, 0.0d);
+		ms.rotateAround(qyaw, 0.5f, 0.5f, 0.5f);
+		rbasamoyai.createbigcannons.utils.CBCCachedBuffers.partial(CBCBlockPartials.ROTATING_MOUNT, state)
 			.light(light)
-			.rotateCentered(qyaw)
 			.renderInto(ms, solidBuf);
+		ms.popPose();
 
 		float pitch = be.getPitchOffset(partialTicks - 1);
 		Quaternionf qpitch = upsideDown ? Axis.XP.rotationDegrees(pitch) : Axis.XP.rotationDegrees(-pitch);
 		Quaternionf qyaw1 = new Quaternionf(qyaw);
 		qyaw1.mul(qpitch);
 
-		CachedBuffers.partialFacing(CBCBlockPartials.CANNON_CARRIAGE_AXLE, state, Direction.NORTH)
-			.translate(0, upsideDown ? -2.0d : 2.0d, 0)
-			.rotateCentered(qyaw1)
+		ms.pushPose();
+		ms.translate(0, upsideDown ? -2.0d : 2.0d, 0);
+		ms.rotateAround(qyaw1, 0.5f, 0.5f, 0.5f);
+		rbasamoyai.createbigcannons.utils.CBCCachedBuffers.partialFacing(CBCBlockPartials.CANNON_CARRIAGE_AXLE, state, Direction.NORTH)
 			.light(light)
 			.renderInto(ms, solidBuf);
+		ms.popPose();
 
 		ms.popPose();
 	}
 
 	private static float getMountYaw(CannonMountBlockEntity cmbe) {
-		float time = AnimationTickHolder.getPartialTicks(cmbe.getLevel());
+		float time = AnimationTickHolder.getPartialTicks();
 		return cmbe.getYawOffset(time - 1);
 	}
 

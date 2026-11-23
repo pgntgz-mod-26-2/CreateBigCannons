@@ -19,7 +19,7 @@ public class LeafBurstParticle extends SplinterBurstParticle {
 	public static class Provider implements ParticleProvider<LeafBurstParticleData> {
 		@Override
 		public Particle createParticle(LeafBurstParticleData type, ClientLevel level, double x, double y, double z,
-									   double xSpeed, double ySpeed, double zSpeed) {
+									   double xSpeed, double ySpeed, double zSpeed, net.minecraft.util.RandomSource random) {
 			LeafBurstParticle particle = new LeafBurstParticle(level, x, y, z, xSpeed, ySpeed, zSpeed, type.blockState(), type.count());
 			particle.setLifetime(1);
 			return particle;

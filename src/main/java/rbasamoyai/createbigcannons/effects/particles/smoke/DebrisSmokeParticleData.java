@@ -5,14 +5,11 @@ import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import com.simibubi.create.foundation.particle.ICustomParticleDataWithSprite;
 
-import net.minecraft.client.particle.ParticleEngine;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleType;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
 import rbasamoyai.createbigcannons.index.CBCParticleTypes;
 
 public record DebrisSmokeParticleData(float scale) implements ParticleOptions, ICustomParticleDataWithSprite<DebrisSmokeParticleData> {
@@ -33,12 +30,6 @@ public record DebrisSmokeParticleData(float scale) implements ParticleOptions, I
 
     @Override public StreamCodec<? super RegistryFriendlyByteBuf, DebrisSmokeParticleData> getStreamCodec() { return STREAM_CODEC; }
 
-    @OnlyIn(Dist.CLIENT)
-	@Override
-	public ParticleEngine.SpriteParticleRegistration<DebrisSmokeParticleData> getMetaFactory() {
-		return DebrisSmokeParticle.Provider::new;
-	}
-
-	@Override public ParticleType<?> getType() { return CBCParticleTypes.DEBRIS_SMOKE.get(); }
+@Override public ParticleType<?> getType() { return CBCParticleTypes.DEBRIS_SMOKE.get(); }
 
 }

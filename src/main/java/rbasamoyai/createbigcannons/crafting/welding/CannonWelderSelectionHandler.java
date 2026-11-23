@@ -5,8 +5,8 @@ import com.simibubi.create.AllSoundEvents;
 import com.simibubi.create.AllSpecialTextures;
 import com.simibubi.create.foundation.utility.CreateLang;
 
-import net.createmod.catnip.math.VecHelper;
-import net.createmod.catnip.outliner.Outliner;
+import net.createmod.catnip.api.math.VecHelper;
+import net.createmod.catnip.api.client.outliner.Outliner;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.LocalPlayer;
@@ -56,7 +56,7 @@ public class CannonWelderSelectionHandler {
 			return;
 		}
 		if (this.firstPos != null && this.firstPos.distManhattan(hovered) > 1) {
-			CreateLang.builder(CreateBigCannons.MOD_ID).translate("cannon_welder.too_far").color(FAIL).sendStatus(player);
+			player.sendOverlayMessage(CreateLang.builder(CreateBigCannons.MOD_ID).translate("cannon_welder.too_far").component().withColor(FAIL));
 			return;
 		}
 		boolean cancel = player.isSteppingCarefully();
@@ -72,7 +72,7 @@ public class CannonWelderSelectionHandler {
 				color = FAIL;
 				key = "cannon_welder.click_to_discard";
 			}
-			CreateLang.builder(CreateBigCannons.MOD_ID).translate(key).color(color).sendStatus(player);
+			player.sendOverlayMessage(CreateLang.builder(CreateBigCannons.MOD_ID).translate(key).component().withColor(color));
 			if (this.firstPos != null) {
 				Outliner.getInstance().showAABB(this.bbOutlineSlot, new AABB(this.firstPos.getX(), this.firstPos.getY(), this.firstPos.getZ(), hovered.getX(), hovered.getY(), hovered.getZ()).expandTowards(1, 1, 1))
 					.colored(color)
@@ -80,7 +80,7 @@ public class CannonWelderSelectionHandler {
 					.disableLineNormals()
 					.lineWidth(1 / 16f);
 				if (color == HIGHLIGHT && mc.level.getGameTime() % 20 == 0) {
-					Direction dir = Direction.getNearest(hovered.getX() - this.firstPos.getX(), hovered.getY() - this.firstPos.getY(), hovered.getZ() - this.firstPos.getZ());
+					Direction dir = Direction.getApproximateNearest(hovered.getX() - this.firstPos.getX(), hovered.getY() - this.firstPos.getY(), hovered.getZ() - this.firstPos.getZ());
 					spawnParticles(mc.level, this.firstPos, dir, true);
 				}
 			}
@@ -94,7 +94,7 @@ public class CannonWelderSelectionHandler {
 		LocalPlayer player = mc.player;
 		ClientLevel level = mc.level;
 		level.playSound(player, player.blockPosition(), SoundEvents.FIRE_EXTINGUISH, SoundSource.BLOCKS, 0.75f, 1);
-		CreateLang.builder(CreateBigCannons.MOD_ID).translate("cannon_welder.abort").sendStatus(player);
+		player.sendOverlayMessage(CreateLang.builder(CreateBigCannons.MOD_ID).translate("cannon_welder.abort").component());
 		this.firstPos = null;
 	}
 
@@ -103,9 +103,9 @@ public class CannonWelderSelectionHandler {
 		LocalPlayer player = mc.player;
 		NetworkPlatform.sendToServer(new ServerboundUseWelderPacket(this.firstPos, this.hoveredPos));
 		AllSoundEvents.STEAM.playAt(player.level(), this.hoveredPos, 0.5F, 0.95F, false);
-		Direction dir = Direction.getNearest(this.hoveredPos.getX() - this.firstPos.getX(), this.hoveredPos.getY() - this.firstPos.getY(), this.hoveredPos.getZ() - this.firstPos.getZ());
+		Direction dir = Direction.getApproximateNearest(this.hoveredPos.getX() - this.firstPos.getX(), this.hoveredPos.getY() - this.firstPos.getY(), this.hoveredPos.getZ() - this.firstPos.getZ());
 		spawnParticles(mc.level, this.firstPos, dir, true);
-		CreateLang.builder(CreateBigCannons.MOD_ID).translate("cannon_welder.success").sendStatus(player);
+		player.sendOverlayMessage(CreateLang.builder(CreateBigCannons.MOD_ID).translate("cannon_welder.success").component());
 		this.firstPos = null;
 	}
 
@@ -128,7 +128,7 @@ public class CannonWelderSelectionHandler {
 		if (mc.hitResult instanceof BlockHitResult bhr) {
 			BlockState blockState = level.getBlockState(this.hoveredPos);
 			if (!(blockState.getBlock() instanceof WeldableBlock wblock) || !wblock.isWeldable(blockState)) {
-				CreateLang.builder(CreateBigCannons.MOD_ID).translate("cannon_welder.invalid_weld").color(FAIL).sendStatus(player);
+				player.sendOverlayMessage(CreateLang.builder(CreateBigCannons.MOD_ID).translate("cannon_welder.invalid_weld").component().withColor(FAIL));
 				return false;
 			}
 			face = bhr.getDirection();
@@ -141,7 +141,7 @@ public class CannonWelderSelectionHandler {
 		}
 		this.firstPos = this.hoveredPos.immutable();
 		if (face != null) spawnParticles(level, this.firstPos, face, false);
-		CreateLang.builder(CreateBigCannons.MOD_ID).translate("cannon_welder.first_pos").sendStatus(player);
+		player.sendOverlayMessage(CreateLang.builder(CreateBigCannons.MOD_ID).translate("cannon_welder.first_pos").component());
 		level.playSound(player, this.firstPos, SoundEvents.BLAZE_SHOOT, SoundSource.BLOCKS, 0.75f, 1);
 		return true;
 	}
@@ -151,13 +151,13 @@ public class CannonWelderSelectionHandler {
 	}
 
 	public static void spawnParticles(Level world, BlockPos pos, Direction direction, boolean fullBlock) {
-		Vec3 vec = Vec3.atLowerCornerOf(direction.getNormal());
+		Vec3 vec = Vec3.atLowerCornerOf(direction.getUnitVec3i());
 		Vec3 plane = VecHelper.axisAlingedPlaneOf(vec);
 		Vec3 facePos = VecHelper.getCenterOf(pos).add(vec.scale(.5f));
-		float distance = fullBlock ? 1f : .25f + .25f * (world.random.nextFloat() - .5f);
+		float distance = fullBlock ? 1f : .25f + .25f * (world.getRandom().nextFloat() - .5f);
 		plane = plane.scale(distance);
 		for (int i = fullBlock ? 40 : 15; i > 0; i--) {
-			Vec3 offset = VecHelper.rotate(plane, 360 * world.random.nextFloat(), direction.getAxis());
+			Vec3 offset = VecHelper.rotate(plane, 360 * world.getRandom().nextFloat(), direction.getAxis());
 			Vec3 motion = offset.normalize().scale(1 / 64f);
 			if (fullBlock)
 				offset = new Vec3(Mth.clamp(offset.x, -.5, .5), Mth.clamp(offset.y, -.5, .5), Mth.clamp(offset.z, -.5, .5));

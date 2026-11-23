@@ -6,14 +6,14 @@ import com.simibubi.create.content.kinetics.deployer.DeployerBlockEntity;
 import com.simibubi.create.content.kinetics.mechanicalArm.ArmBlockEntity.Phase;
 import com.simibubi.create.foundation.ponder.CreateSceneBuilder;
 
-import net.createmod.catnip.math.Pointing;
-import net.createmod.ponder.api.ParticleEmitter;
-import net.createmod.ponder.api.PonderPalette;
-import net.createmod.ponder.api.element.ElementLink;
-import net.createmod.ponder.api.element.WorldSectionElement;
-import net.createmod.ponder.api.scene.SceneBuilder;
-import net.createmod.ponder.api.scene.SceneBuildingUtil;
-import net.createmod.ponder.api.scene.Selection;
+import net.createmod.catnip.api.math.Pointing;
+import net.createmod.ponder.api.client.scene.ParticleEmitter;
+import net.createmod.ponder.api.client.PonderPalette;
+import net.createmod.ponder.api.client.element.ElementLink;
+import net.createmod.ponder.api.client.element.WorldSectionElement;
+import net.createmod.ponder.api.client.scene.SceneBuilder;
+import net.createmod.ponder.api.client.scene.SceneBuildingUtil;
+import net.createmod.ponder.api.client.scene.Selection;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ParticleTypes;
@@ -442,7 +442,7 @@ public class CannonLoadingScenes {
 		scene.world().modifyBlocks(util.select().fromTo(0, 0, 0, 4, 0, 4), state -> {
 			if (state.getBlock() == Blocks.SNOW_BLOCK)
 				return Blocks.NETHERRACK.defaultBlockState();
-			if (state.getBlock() == Blocks.WHITE_CONCRETE)
+			if (state.getBlock() == Blocks.CONCRETE.white())
 				return Blocks.BLACKSTONE.defaultBlockState();
 			return state;
 		}, true);
@@ -496,7 +496,7 @@ public class CannonLoadingScenes {
 		scene.world().showSection(largeCog, Direction.WEST);
 
 		BlockPos deployerPos = util.grid().at(2, 1, 1);
-		scene.world().modifyBlockEntityNBT(util.select().position(deployerPos), DeployerBlockEntity.class, tag -> tag.put("HeldItem", CBCItems.TIMED_FUZE.asStack().save(scene.world().getHolderLookupProvider())));
+		scene.world().modifyBlockEntityNBT(util.select().position(deployerPos), DeployerBlockEntity.class, tag -> tag.put("HeldItem", encodeStack(scene, CBCItems.TIMED_FUZE.asStack())));
 
 		scene.world().setKineticSpeed(kineticSel, 32.0f);
 		scene.world().setKineticSpeed(largeCog, -16.0f);
@@ -522,7 +522,7 @@ public class CannonLoadingScenes {
             if (!itemStack.isEmpty()) {
                 CompoundTag slotTag = new CompoundTag();
                 slotTag.putInt("slot", 0);
-                slotTag.put("item", itemStack.saveOptional(scene.world().getHolderLookupProvider()));
+                slotTag.put("item", ItemStack.OPTIONAL_CODEC.encodeStart(scene.world().getHolderLookupProvider().createSerializationContext(net.minecraft.nbt.NbtOps.INSTANCE), itemStack).getOrThrow());
                 ListTag contentsTag = new ListTag();
                 contentsTag.add(slotTag);
                 componentsTag.put("createbigcannons:fuze", contentsTag);
@@ -863,7 +863,7 @@ public class CannonLoadingScenes {
 			.rightClick().withItem(filledContainer);
 		scene.idle(20);
 		scene.world().modifyBlockEntityNBT(breechSel, AbstractAutocannonBreechBlockEntity.class, tag -> {
-			tag.put("Magazine", filledContainer.saveOptional(scene.world().getHolderLookupProvider()));
+			tag.put("Magazine", encodeStack(scene, filledContainer));
 		});
 		scene.idle(55);
 
@@ -880,7 +880,7 @@ public class CannonLoadingScenes {
 
 		scene.addKeyframe();
 		scene.world().modifyBlockEntityNBT(breechSel, AbstractAutocannonBreechBlockEntity.class, tag -> {
-			tag.put("Magazine", emptyContainer.saveOptional(scene.world().getHolderLookupProvider()));
+			tag.put("Magazine", encodeStack(scene, emptyContainer));
 		});
 		scene.idle(15);
 		scene.overlay().showText(80)
@@ -891,7 +891,7 @@ public class CannonLoadingScenes {
 			.rightClick().withItem(filledContainer);
 		scene.idle(20);
 		scene.world().modifyBlockEntityNBT(breechSel, AbstractAutocannonBreechBlockEntity.class, tag -> {
-			tag.put("Magazine", filledContainer.saveOptional(scene.world().getHolderLookupProvider()));
+			tag.put("Magazine", encodeStack(scene, filledContainer));
 		});
 		scene.idle(55);
 
@@ -908,7 +908,7 @@ public class CannonLoadingScenes {
 		scene.idle(15);
 
 		scene.world().modifyBlockEntityNBT(breechSel, AbstractAutocannonBreechBlockEntity.class, tag -> {
-			tag.put("Magazine", emptyContainer.saveOptional(scene.world().getHolderLookupProvider()));
+			tag.put("Magazine", encodeStack(scene, emptyContainer));
 		});
 		scene.idle(15);
 		scene.overlay().showControls(util.vector().blockSurface(breechPos, Direction.UP), Pointing.DOWN, 30)
@@ -916,7 +916,7 @@ public class CannonLoadingScenes {
 		scene.idle(45);
 
 		scene.world().modifyBlockEntityNBT(breechSel, AbstractAutocannonBreechBlockEntity.class, tag -> {
-			tag.put("Magazine", filledContainer.saveOptional(scene.world().getHolderLookupProvider()));
+			tag.put("Magazine", encodeStack(scene, filledContainer));
 		});
 		scene.idle(15);
 		scene.overlay().showControls(util.vector().blockSurface(breechPos, Direction.UP), Pointing.DOWN, 30)
@@ -924,7 +924,7 @@ public class CannonLoadingScenes {
 		scene.idle(45);
 
 		scene.world().modifyBlockEntityNBT(breechSel, AbstractAutocannonBreechBlockEntity.class, tag -> {
-			tag.put("Magazine", filledContainer.saveOptional(scene.world().getHolderLookupProvider()));
+			tag.put("Magazine", encodeStack(scene, filledContainer));
 		});
 		scene.idle(15);
 		scene.overlay().showControls(util.vector().blockSurface(breechPos, Direction.UP), Pointing.DOWN, 30)
@@ -972,7 +972,7 @@ public class CannonLoadingScenes {
 		ItemStack ammo = CBCItems.AP_AUTOCANNON_ROUND.get().getCreativeTabCartridgeItem();
 
 		scene.world().modifyBlockEntityNBT(deployerSel, DeployerBlockEntity.class, tag -> {
-			tag.put("HeldItem", ammo.saveOptional(scene.world().getHolderLookupProvider()));
+			tag.put("HeldItem", encodeStack(scene, ammo));
 		});
 
 		scene.world().showSection(largePowerCog, Direction.WEST);
@@ -1082,7 +1082,7 @@ public class CannonLoadingScenes {
 			.colored(PonderPalette.GREEN);
 		scene.idle(35);
 		scene.world().modifyBlockEntityNBT(breechSel, AbstractAutocannonBreechBlockEntity.class, tag -> {
-			tag.put("Magazine", filledContainer.save(scene.world().getHolderLookupProvider()));
+			tag.put("Magazine", encodeStack(scene, filledContainer));
 		});
 		scene.world().instructArm(arm, Phase.SEARCH_OUTPUTS, emptyContainer, -1);
 		scene.idle(35);
@@ -1092,7 +1092,7 @@ public class CannonLoadingScenes {
 		scene.idle(35);
 
 		scene.world().modifyBlockEntityNBT(breechSel, AbstractAutocannonBreechBlockEntity.class, tag -> {
-			tag.put("Magazine", emptyContainer.save(scene.world().getHolderLookupProvider()));
+			tag.put("Magazine", ItemStack.CODEC.encodeStart(scene.world().getHolderLookupProvider().createSerializationContext(net.minecraft.nbt.NbtOps.INSTANCE), emptyContainer).getOrThrow());
 		});
 		scene.world().instructArm(arm, Phase.MOVE_TO_INPUT, ItemStack.EMPTY, 0);
 		scene.idle(35);
@@ -1108,7 +1108,7 @@ public class CannonLoadingScenes {
 			.colored(PonderPalette.OUTPUT);
 		scene.idle(35);
 		scene.world().modifyBlockEntityNBT(breechSel, AbstractAutocannonBreechBlockEntity.class, tag -> {
-			tag.put("Magazine", filledContainer.save(scene.world().getHolderLookupProvider()));
+			tag.put("Magazine", encodeStack(scene, filledContainer));
 		});
 		scene.world().instructArm(arm, Phase.SEARCH_OUTPUTS, emptyContainer, -1);
 		scene.idle(35);
@@ -1117,7 +1117,7 @@ public class CannonLoadingScenes {
 		scene.world().instructArm(arm, Phase.SEARCH_INPUTS, ItemStack.EMPTY, -1);
 		scene.idle(35);
 		scene.world().modifyBlockEntityNBT(breechSel, AbstractAutocannonBreechBlockEntity.class, tag -> {
-			tag.put("Magazine", emptyContainer.save(scene.world().getHolderLookupProvider()));
+			tag.put("Magazine", ItemStack.CODEC.encodeStart(scene.world().getHolderLookupProvider().createSerializationContext(net.minecraft.nbt.NbtOps.INSTANCE), emptyContainer).getOrThrow());
 		});
 
 		scene.world().instructArm(arm, Phase.MOVE_TO_INPUT, ItemStack.EMPTY, 0);
@@ -1141,7 +1141,7 @@ public class CannonLoadingScenes {
 		scene.idle(30);
 
 		scene.world().modifyBlockEntityNBT(breechSel, AbstractAutocannonBreechBlockEntity.class, tag -> {
-			tag.put("Magazine", filledContainer.save(scene.world().getHolderLookupProvider()));
+			tag.put("Magazine", encodeStack(scene, filledContainer));
 		});
 		scene.world().instructArm(arm, Phase.SEARCH_OUTPUTS, emptyContainer, -1);
 		scene.idle(35);
@@ -1150,7 +1150,7 @@ public class CannonLoadingScenes {
 		scene.world().instructArm(arm, Phase.SEARCH_INPUTS, ItemStack.EMPTY, -1);
 		scene.idle(30);
 		scene.world().modifyBlockEntityNBT(breechSel, AbstractAutocannonBreechBlockEntity.class, tag -> {
-			tag.put("Magazine", emptyContainer.save(scene.world().getHolderLookupProvider()));
+			tag.put("Magazine", ItemStack.CODEC.encodeStart(scene.world().getHolderLookupProvider().createSerializationContext(net.minecraft.nbt.NbtOps.INSTANCE), emptyContainer).getOrThrow());
 		});
 
 		scene.markAsFinished();
@@ -1202,7 +1202,7 @@ public class CannonLoadingScenes {
 		scene.world().showSection(largeCog, Direction.WEST);
 
 		BlockPos deployerPos = util.grid().at(2, 1, 1);
-		scene.world().modifyBlockEntityNBT(util.select().position(deployerPos), DeployerBlockEntity.class, tag -> tag.put("HeldItem", CBCItems.TRACER_TIP.asStack().save(scene.world().getHolderLookupProvider())));
+		scene.world().modifyBlockEntityNBT(util.select().position(deployerPos), DeployerBlockEntity.class, tag -> tag.put("HeldItem", ItemStack.CODEC.encodeStart(scene.world().getHolderLookupProvider().createSerializationContext(net.minecraft.nbt.NbtOps.INSTANCE), CBCItems.TRACER_TIP.asStack()).getOrThrow()));
 
 		scene.world().setKineticSpeed(kineticSel, 32.0f);
 		scene.world().setKineticSpeed(largeCog, -16.0f);
@@ -1228,7 +1228,7 @@ public class CannonLoadingScenes {
             if (!itemStack.isEmpty()) {
                 CompoundTag slotTag = new CompoundTag();
                 slotTag.putInt("slot", 0);
-                slotTag.put("item", itemStack.saveOptional(scene.world().getHolderLookupProvider()));
+                slotTag.put("item", ItemStack.OPTIONAL_CODEC.encodeStart(scene.world().getHolderLookupProvider().createSerializationContext(net.minecraft.nbt.NbtOps.INSTANCE), itemStack).getOrThrow());
                 ListTag contentsTag = new ListTag();
                 contentsTag.add(slotTag);
                 componentsTag.put("createbigcannons:tracer", contentsTag);
@@ -1237,4 +1237,8 @@ public class CannonLoadingScenes {
         });
     }
 
+
+    private static net.minecraft.nbt.Tag encodeStack(SceneBuilder scene, ItemStack stack) {
+        return ItemStack.OPTIONAL_CODEC.encodeStart(scene.world().getHolderLookupProvider().createSerializationContext(net.minecraft.nbt.NbtOps.INSTANCE), stack).getOrThrow();
+    }
 }

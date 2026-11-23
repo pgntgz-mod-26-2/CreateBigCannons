@@ -19,7 +19,7 @@ public class FlakSmokeParticle extends BaseAshSmokeParticle {
 		this.gravity = 3.0e-6f;
 		this.friction = 0.8f;
 		this.xd = dx;
-		this.yd = dy + level.random.nextFloat() / 500f;
+		this.yd = dy + level.getRandom().nextFloat() / 500f;
 		this.zd = dz;
 		this.rCol = 1;
 		this.gCol = 1;
@@ -51,11 +51,11 @@ public class FlakSmokeParticle extends BaseAshSmokeParticle {
 	}
 
 	@Override
-	public int getLightColor(float partialTick) {
+	public int getLightCoords(float partialTick) {
 		float progress = 1 - Mth.clamp((this.age + partialTick) / (float) this.lifetime * 4f, 0, 1);
 		float brightness = progress * progress * progress * progress;
 
-		int i = super.getLightColor(partialTick);
+		int i = super.getLightCoords(partialTick);
 		int j = i & 0xFF;
 		int k = i >> 16 & 0xFF;
 		j += (int)(brightness * 240f);
@@ -64,7 +64,7 @@ public class FlakSmokeParticle extends BaseAshSmokeParticle {
 		return j | k << 16;
 	}
 
-	@Override public ParticleRenderType getRenderType() { return ParticleRenderType.PARTICLE_SHEET_TRANSLUCENT; }
+	@Override public net.minecraft.client.particle.SingleQuadParticle.Layer getLayer() { return net.minecraft.client.particle.SingleQuadParticle.Layer.TRANSLUCENT; }
 
 	public static class Provider implements ParticleProvider<FlakSmokeParticleData> {
 		private final SpriteSet sprites;
@@ -74,7 +74,7 @@ public class FlakSmokeParticle extends BaseAshSmokeParticle {
 		}
 
 		@Override
-		public Particle createParticle(FlakSmokeParticleData data, ClientLevel level, double x, double y, double z, double dx, double dy, double dz) {
+		public Particle createParticle(FlakSmokeParticleData data, ClientLevel level, double x, double y, double z, double dx, double dy, double dz, net.minecraft.util.RandomSource random) {
 			FlakSmokeParticle particle = new FlakSmokeParticle(level, x, y, z, dx, dy, dz, this.sprites);
 			particle.scale(data.scale());
 			particle.setSize(0.25f, 0.25f);

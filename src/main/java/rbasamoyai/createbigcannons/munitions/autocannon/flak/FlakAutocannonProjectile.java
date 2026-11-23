@@ -81,20 +81,20 @@ public class FlakAutocannonProjectile extends AbstractAutocannonProjectile {
 	public void setFuze(ItemStack fuze) { this.fuze = fuze; }
 
 	@Override
-	public void addAdditionalSaveData(CompoundTag tag) {
-		super.addAdditionalSaveData(tag);
+	public void addAdditionalSaveData(net.minecraft.world.level.storage.ValueOutput output) {
+		super.addAdditionalSaveData(output);
 		if (this.fuze != null)
-            tag.put("Fuze", this.fuze.saveOptional(this.level().registryAccess()));
+            output.store("Fuze", ItemStack.OPTIONAL_CODEC, this.fuze);
 	}
 
 	@Override
-	public void readAdditionalSaveData(CompoundTag tag) {
-		super.readAdditionalSaveData(tag);
-		this.fuze = ItemStack.parseOptional(this.level().registryAccess(), tag.getCompound("Fuze"));
+	public void readAdditionalSaveData(net.minecraft.world.level.storage.ValueInput input) {
+		super.readAdditionalSaveData(input);
+		this.fuze = input.read("Fuze", ItemStack.OPTIONAL_CODEC).orElse(ItemStack.EMPTY);
 	}
 
 	protected final boolean canDetonate(Predicate<FuzeItem> cons) {
-		return !this.level().isClientSide && this.level().hasChunkAt(this.blockPosition()) && !this.isRemoved()
+		return !this.level().isClientSide() && this.level().hasChunkAt(this.blockPosition()) && !this.isRemoved()
 			&& this.fuze.getItem() instanceof FuzeItem fuzeItem && cons.test(fuzeItem);
 	}
 

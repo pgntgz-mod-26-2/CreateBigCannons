@@ -30,9 +30,9 @@ public abstract class FuzedBigCannonProjectile extends AbstractBigCannonProjecti
 	@Override
 	public void tick() {
 		super.tick();
-		if (!this.level().isClientSide && this.explosionCountdown > 0)
+		if (!this.level().isClientSide() && this.explosionCountdown > 0)
 			--this.explosionCountdown;
-		if (this.canDetonate(fz -> fz.onProjectileTick(this.fuze, this)) || !this.level().isClientSide && this.explosionCountdown == 0) {
+		if (this.canDetonate(fz -> fz.onProjectileTick(this.fuze, this)) || !this.level().isClientSide() && this.explosionCountdown == 0) {
 			this.detonate(this.position());
 			this.removeNextTick = true;
 		}
@@ -64,22 +64,22 @@ public abstract class FuzedBigCannonProjectile extends AbstractBigCannonProjecti
 	@Nonnull protected abstract BigCannonFuzePropertiesComponent getFuzeProperties();
 
 	@Override
-	public void addAdditionalSaveData(CompoundTag tag) {
-		super.addAdditionalSaveData(tag);
-		tag.put("Fuze", this.fuze.saveOptional(this.level().registryAccess()));
+	public void addAdditionalSaveData(net.minecraft.world.level.storage.ValueOutput output) {
+		super.addAdditionalSaveData(output);
+		output.store("Fuze", ItemStack.OPTIONAL_CODEC, this.fuze);
 		if (this.explosionCountdown >= 0)
-			tag.putInt("ExplosionCountdown", this.explosionCountdown);
+			output.putInt("ExplosionCountdown", this.explosionCountdown);
 	}
 
 	@Override
-	public void readAdditionalSaveData(CompoundTag tag) {
-		super.readAdditionalSaveData(tag);
-		this.fuze = ItemStack.parseOptional(this.level().registryAccess(), tag.getCompound("Fuze"));
-		this.explosionCountdown = tag.contains("ExplosionCountdown", Tag.TAG_INT) ? tag.getInt("ExplosionCountdown") : -1;
+	public void readAdditionalSaveData(net.minecraft.world.level.storage.ValueInput input) {
+		super.readAdditionalSaveData(input);
+		this.fuze = input.read("Fuze", ItemStack.OPTIONAL_CODEC).orElse(ItemStack.EMPTY);
+		this.explosionCountdown = input.getIntOr("ExplosionCountdown", -1);
 	}
 
 	protected final boolean canDetonate(Predicate<FuzeItem> cons) {
-		return !this.level().isClientSide && this.level().hasChunkAt(this.blockPosition()) && !this.isRemoved()
+		return !this.level().isClientSide() && this.level().hasChunkAt(this.blockPosition()) && !this.isRemoved()
 			&& this.fuze.getItem() instanceof FuzeItem fuzeItem && cons.test(fuzeItem);
 	}
 
@@ -93,7 +93,7 @@ public abstract class FuzedBigCannonProjectile extends AbstractBigCannonProjecti
 
 	@Override
 	public boolean canLingerInGround() {
-		return !this.level().isClientSide && this.level().hasChunkAt(this.blockPosition()) && this.fuze.getItem() instanceof FuzeItem fuzeItem && fuzeItem.canLingerInGround(this.fuze, this);
+		return !this.level().isClientSide() && this.level().hasChunkAt(this.blockPosition()) && this.fuze.getItem() instanceof FuzeItem fuzeItem && fuzeItem.canLingerInGround(this.fuze, this);
 	}
 
 	public void setExplosionCountdown(int value) { this.explosionCountdown = Math.max(value, -1); }

@@ -14,12 +14,14 @@ import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.PacketListener;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.FileToIdConverter;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.server.packs.resources.SimpleJsonResourceReloadListener;
 import net.minecraft.tags.TagKey;
+import net.minecraft.util.ExtraCodecs;
 import net.minecraft.util.GsonHelper;
 import net.minecraft.util.profiling.ProfilerFiller;
 import net.minecraft.world.entity.player.Player;
@@ -34,26 +36,25 @@ public class FluidCastingTimeHandler {
 
 	private static final FluidTypeDataHolder<Integer> CASTING_TIME = new FluidTypeDataHolder<>();
 
-	public static class ReloadListener extends SimpleJsonResourceReloadListener {
-		private static final Gson GSON = new Gson();
+	public static class ReloadListener extends SimpleJsonResourceReloadListener<JsonElement> {
 		public static final ReloadListener INSTANCE = new ReloadListener();
 
 		public ReloadListener() {
-			super(GSON, "fluid_casting_time");
+			super(ExtraCodecs.JSON, FileToIdConverter.json("fluid_casting_time"));
 		}
 
 		@Override
-		protected void apply(Map<ResourceLocation, JsonElement> map, ResourceManager resources, ProfilerFiller profiler) {
+		protected void apply(Map<Identifier, JsonElement> map, ResourceManager resources, ProfilerFiller profiler) {
 			clear();
 
-			for (Map.Entry<ResourceLocation, JsonElement> entry : map.entrySet()) {
+			for (Map.Entry<Identifier, JsonElement> entry : map.entrySet()) {
 				JsonElement el = entry.getValue();
 				if (!el.isJsonObject()) continue;
 				JsonObject obj = el.getAsJsonObject();
 				int castingTime = GsonHelper.getAsInt(obj, "casting_time", 1000);
 				castingTime = Math.max(castingTime, 0);
 
-				ResourceLocation loc = entry.getKey();
+				Identifier loc = entry.getKey();
 				if (loc.getPath().startsWith("tags/")) {
 					TagKey<Fluid> tag = TagKey.create(CBCRegistryUtils.getFluidRegistryKey(), CBCUtils.location(loc.getNamespace(), loc.getPath().substring(5)));
 					CASTING_TIME.addTagData(tag, castingTime);

@@ -6,7 +6,10 @@ import net.minecraft.core.HolderLookup;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.ItemContainerContents;
 import net.minecraft.world.item.crafting.CraftingBookCategory;
+import net.minecraft.world.item.crafting.PlacementInfo;
 import net.minecraft.world.item.crafting.Recipe;
+import net.minecraft.world.item.crafting.RecipeBookCategories;
+import net.minecraft.world.item.crafting.RecipeBookCategory;
 import net.minecraft.world.item.crafting.RecipeInput;
 import net.minecraft.world.item.crafting.RecipeSerializer;
 import net.minecraft.world.item.crafting.RecipeType;
@@ -37,9 +40,8 @@ public class CartridgeAssemblyDeployerRecipe implements Recipe<RecipeInput> { //
 		return CBCItems.FILLED_AUTOCANNON_CARTRIDGE.isIn(container.getItem(0)) && this.round.getItem() instanceof AutocannonRoundItem;
 	}
 
-	@Override public ItemStack assemble(RecipeInput inv, HolderLookup.Provider registries) { return this.getResultItem(registries); }
+	@Override public ItemStack assemble(RecipeInput inv) { return this.getResultItem(null); }
 
-	@Override
 	public ItemStack getResultItem(HolderLookup.Provider registries) {
 		ItemStack result = CBCItems.AUTOCANNON_CARTRIDGE.asStack();
 		ItemStack roundCopy = this.round.copy();
@@ -48,9 +50,14 @@ public class CartridgeAssemblyDeployerRecipe implements Recipe<RecipeInput> { //
 		return result;
 	}
 
-	@Override public boolean canCraftInDimensions(int width, int height) { return true; }
+	@Override public boolean showNotification() { return false; }
+	@Override public String group() { return ""; }
+	@Override public PlacementInfo placementInfo() { return PlacementInfo.NOT_PLACEABLE; }
+	@Override public RecipeBookCategory recipeBookCategory() { return RecipeBookCategories.CRAFTING_MISC; }
 
-	@Override public RecipeSerializer<?> getSerializer() { return CBCRecipeTypes.CARTRIDGE_ASSEMBLY_DEPLOYER.getSerializer(); }
-	@Override public RecipeType<?> getType() { return CBCRecipeTypes.CARTRIDGE_ASSEMBLY_DEPLOYER.getType(); }
+	@SuppressWarnings("unchecked")
+	@Override public RecipeSerializer<CartridgeAssemblyDeployerRecipe> getSerializer() { return (RecipeSerializer<CartridgeAssemblyDeployerRecipe>) CBCRecipeTypes.CARTRIDGE_ASSEMBLY_DEPLOYER.getSerializer(); }
+	@SuppressWarnings("unchecked")
+	@Override public RecipeType<CartridgeAssemblyDeployerRecipe> getType() { return (RecipeType<CartridgeAssemblyDeployerRecipe>) (RecipeType<?>) CBCRecipeTypes.CARTRIDGE_ASSEMBLY_DEPLOYER.getType(); }
 
 }

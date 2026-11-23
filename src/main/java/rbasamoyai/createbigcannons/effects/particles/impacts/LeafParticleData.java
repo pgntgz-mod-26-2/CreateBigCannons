@@ -3,7 +3,6 @@ package rbasamoyai.createbigcannons.effects.particles.impacts;
 import com.mojang.serialization.MapCodec;
 import com.simibubi.create.foundation.particle.ICustomParticleDataWithSprite;
 
-import net.minecraft.client.particle.ParticleEngine;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleType;
 import net.minecraft.network.RegistryFriendlyByteBuf;
@@ -12,8 +11,6 @@ import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
 import rbasamoyai.createbigcannons.index.CBCParticleTypes;
 
 public record LeafParticleData(BlockState state) implements ParticleOptions, ICustomParticleDataWithSprite<LeafParticleData> {
@@ -29,13 +26,7 @@ public record LeafParticleData(BlockState state) implements ParticleOptions, ICu
 
     @Override public StreamCodec<? super RegistryFriendlyByteBuf, LeafParticleData> getStreamCodec() { return STREAM_CODEC; }
 
-    @OnlyIn(Dist.CLIENT)
-	@Override
-	public ParticleEngine.SpriteParticleRegistration<LeafParticleData> getMetaFactory() {
-		return LeafParticle.Provider::new;
-	}
-
-	@Override public ParticleType<?> getType() { return CBCParticleTypes.LEAF.get(); }
+@Override public ParticleType<?> getType() { return CBCParticleTypes.LEAF.get(); }
 
 
 }

@@ -50,7 +50,7 @@ public class CannonLoaderBlockEntity extends PoleMoverBlockEntity {
 	public void tick() {
 		super.tick();
 
-//		if (this.level != null && !this.level.isClientSide && !CanLoadBigCannon.intersectionLoadingEnabled()
+//		if (this.level != null && !this.level.isClientSide() && !CanLoadBigCannon.intersectionLoadingEnabled()
 //			&& this.movedContraption != null && this.movedContraption.getContraption() instanceof CannonLoadingContraption loader
 //			&& CanLoadBigCannon.checkForIntersectingBlocks(this.level, this.movedContraption, this.encounteredBlocks)) {
 //			loader.setBrokenDisassembly();

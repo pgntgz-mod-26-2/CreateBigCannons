@@ -7,16 +7,16 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import com.simibubi.create.content.kinetics.base.KineticBlockEntityRenderer;
 
-import dev.engine_room.flywheel.api.visualization.VisualizationManager;
-import net.createmod.catnip.render.CachedBuffers;
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
+import dev.engine_room.create_flywheel.api.visualization.VisualizationManager;
+import net.createmod.catnip.impl.client.render.MultiBufferSource;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import rbasamoyai.createbigcannons.CBCClientCommon;
 import rbasamoyai.createbigcannons.cannons.big_cannons.breeches.quickfiring_breech.QuickfiringBreechBlock;
+import rbasamoyai.createbigcannons.utils.CBCCachedBuffers;
 
 public class SlidingBreechBlockEntityRenderer extends KineticBlockEntityRenderer<SlidingBreechBlockEntity> {
 
@@ -56,11 +56,11 @@ public class SlidingBreechBlockEntityRenderer extends KineticBlockEntityRenderer
 
 		ms.pushPose();
 
-		CachedBuffers.partialFacing(CBCClientCommon.getBreechblockForState(blockState), blockState, blockRotation)
-			.translate(normal.x(), normal.y(), normal.z())
-			.rotateCentered(qrot)
+		ms.translate(normal.x(), normal.y(), normal.z());
+		ms.rotateAround(qrot, 0.5f, 0.5f, 0.5f);
+		CBCCachedBuffers.partialFacing(CBCClientCommon.getBreechblockForState(blockState), blockState, blockRotation)
 			.light(light)
-			.renderInto(ms, buffer.getBuffer(RenderType.solid()));
+			.renderInto(ms, buffer.getBuffer(RenderTypes.solidMovingBlock()));
 
 		ms.popPose();
 	}

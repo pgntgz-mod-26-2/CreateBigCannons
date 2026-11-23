@@ -1,8 +1,8 @@
 package rbasamoyai.createbigcannons.index;
 
-import net.createmod.catnip.gui.element.ScreenElement;
-import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.resources.ResourceLocation;
+import net.createmod.catnip.api.client.gui.element.ScreenElement;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.resources.Identifier;
 import rbasamoyai.createbigcannons.CreateBigCannons;
 import rbasamoyai.createbigcannons.utils.CBCUtils;
 
@@ -25,7 +25,7 @@ public enum CBCGuiTextures implements ScreenElement {
 	CREATIVE_AUTOCANNON_AMMO_CONTAINER_SELECTOR("backgrounds2", 199, 0, 9, 14)
 	;
 
-	private final ResourceLocation texture;
+	private final Identifier texture;
 	public final int texX;
 	public final int texY;
 	public final int width;
@@ -44,8 +44,8 @@ public enum CBCGuiTextures implements ScreenElement {
 	}
 
 	@Override
-	public void render(GuiGraphics graphics, int x, int y) {
-		graphics.blit(this.texture, x, y, 0, this.texX, this.texY, this.width, this.height, 256, 256);
+	public void render(GuiGraphicsExtractor graphics, int x, int y) {
+		graphics.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, this.texture, x, y, (float) this.texX, (float) this.texY, this.width, this.height, 256, 256);
 	}
 
 }

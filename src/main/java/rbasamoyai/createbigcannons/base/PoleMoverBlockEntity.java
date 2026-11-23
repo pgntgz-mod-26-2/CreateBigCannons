@@ -16,13 +16,13 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
-import net.minecraft.world.level.block.state.properties.DirectionProperty;
+import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.phys.Vec3;
 import rbasamoyai.createbigcannons.cannon_loading.CannonLoaderBlock;
 
 public abstract class PoleMoverBlockEntity extends LinearActuatorBlockEntity {
 
-	private static final DirectionProperty FACING = BlockStateProperties.FACING;
+	private static final EnumProperty<Direction> FACING = BlockStateProperties.FACING;
 
 	protected int extensionLength;
 
@@ -32,7 +32,7 @@ public abstract class PoleMoverBlockEntity extends LinearActuatorBlockEntity {
 
 	@Override
 	protected void read(CompoundTag compound, HolderLookup.Provider registries, boolean clientPacket) {
-		this.extensionLength = compound.getInt("ExtensionLength");
+		this.extensionLength = compound.getIntOr("ExtensionLength", 0);
 		super.read(compound, registries, clientPacket);
 	}
 
@@ -104,7 +104,7 @@ public abstract class PoleMoverBlockEntity extends LinearActuatorBlockEntity {
 	@Override
 	public float getMovementSpeed() {
 		float movementSpeed = Mth.clamp(convertToLinear(this.getSpeed()), -0.49f, 0.49f);
-		if (this.level.isClientSide)
+		if (this.level.isClientSide())
 			movementSpeed *= ServerSpeedProvider.get();
 		Direction facing = this.getBlockState().getValue(FACING);
 		int movementModifier = facing.getAxisDirection().getStep() * (facing.getAxis() == Direction.Axis.Z ? -1 : 1);
@@ -124,12 +124,12 @@ public abstract class PoleMoverBlockEntity extends LinearActuatorBlockEntity {
 	@Override
 	protected Vec3 toMotionVector(float speed) {
 		Direction facing = this.getBlockState().getValue(CannonLoaderBlock.FACING);
-		return Vec3.atLowerCornerOf(facing.getNormal()).scale(speed);
+		return Vec3.atLowerCornerOf(facing.getUnitVec3i()).scale(speed);
 	}
 
 	@Override
 	protected Vec3 toPosition(float offset) {
-		Vec3 position = Vec3.atLowerCornerOf(this.getBlockState().getValue(CannonLoaderBlock.FACING).getNormal()).scale(offset);
+		Vec3 position = Vec3.atLowerCornerOf(this.getBlockState().getValue(CannonLoaderBlock.FACING).getUnitVec3i()).scale(offset);
 		return position.add(Vec3.atLowerCornerOf(this.movedContraption.getContraption().anchor));
 	}
 

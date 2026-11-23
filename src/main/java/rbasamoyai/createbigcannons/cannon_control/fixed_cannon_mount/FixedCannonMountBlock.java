@@ -22,7 +22,7 @@ import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
-import net.minecraft.world.level.block.state.properties.DirectionProperty;
+import net.minecraft.world.level.block.state.properties.EnumProperty;
 import rbasamoyai.createbigcannons.cannon_control.cannon_mount.CannonMountBlock;
 import rbasamoyai.createbigcannons.index.CBCBlockEntities;
 
@@ -30,7 +30,7 @@ public class FixedCannonMountBlock extends DirectionalBlock implements IBE<Fixed
 
 	public static final BooleanProperty ASSEMBLY_POWERED = CannonMountBlock.ASSEMBLY_POWERED;
 	public static final BooleanProperty FIRE_POWERED = CannonMountBlock.FIRE_POWERED;
-	public static final DirectionProperty ROTATION = DirectionProperty.create("rotation", Direction.NORTH, Direction.SOUTH, Direction.EAST, Direction.WEST);
+	public static final EnumProperty<Direction> ROTATION = EnumProperty.create("rotation", Direction.class, Direction.Plane.HORIZONTAL);
 
     public static final MapCodec<? extends DirectionalBlock> CODEC = simpleCodec(FixedCannonMountBlock::new);
 
@@ -65,8 +65,8 @@ public class FixedCannonMountBlock extends DirectionalBlock implements IBE<Fixed
 	}
 
 	@Override
-	public void neighborChanged(BlockState state, Level level, BlockPos pos, Block neighborBlock, BlockPos neighborPos, boolean isMoving) {
-		if (!level.isClientSide) {
+	public void neighborChanged(BlockState state, Level level, BlockPos pos, Block neighborBlock, @Nullable net.minecraft.world.level.redstone.Orientation orientation, boolean isMoving) {
+		if (!level.isClientSide()) {
 			if (!level.getBlockTicks().willTickThisTick(pos, this)) {
 				level.scheduleTick(pos, this, 0);
 			}
@@ -153,7 +153,7 @@ public class FixedCannonMountBlock extends DirectionalBlock implements IBE<Fixed
 	@Override
 	public InteractionResult onWrenched(BlockState state, UseOnContext context) {
 		InteractionResult resultType = IWrenchable.super.onWrenched(state, context);
-		if (!context.getLevel().isClientSide && resultType.consumesAction()
+		if (!context.getLevel().isClientSide() && resultType.consumesAction()
 			&& context.getLevel().getBlockEntity(context.getClickedPos()) instanceof FixedCannonMountBlockEntity mount) {
 			mount.disassemble();
 		}

@@ -26,7 +26,7 @@ import net.minecraft.core.HolderLookup;
 import net.minecraft.core.component.DataComponentMap;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtOps;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
@@ -83,8 +83,8 @@ public class CBCUtils {
 	 * @param path the path
 	 * @return Resource location of form {@code <namespace>:<path>}
 	 */
-	public static ResourceLocation location(String namespace, String path) {
-		return ResourceLocation.fromNamespaceAndPath(namespace, path);
+	public static Identifier location(String namespace, String path) {
+		return Identifier.fromNamespaceAndPath(namespace, path);
 	}
 
 	/**
@@ -93,8 +93,8 @@ public class CBCUtils {
 	 * @param location String resource location of form {@code "<namespace>:<path>"}
 	 * @return Resource location of form {@code <namespace>:<path>}
 	 */
-	public static ResourceLocation location(String location) {
-		return ResourceLocation.parse(location);
+	public static Identifier location(String location) {
+		return Identifier.parse(location);
 	}
 
 	/**
@@ -312,7 +312,7 @@ public class CBCUtils {
 	 * @throws CommandSyntaxException thrown by BlockStateParser
 	 */
 	public static BlockState parseBlockState(StringReader reader) throws CommandSyntaxException {
-		return BlockStateParser.parseForBlock(CBCRegistryUtils.getBlockRegistry().asLookup(), reader, false).blockState();
+		return BlockStateParser.parseForBlock(CBCRegistryUtils.getBlockRegistry(), reader, false).blockState();
 	}
 
     private CBCUtils() {}

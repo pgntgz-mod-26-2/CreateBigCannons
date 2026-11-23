@@ -23,9 +23,11 @@ public class AutocannonBlockItem<T extends Block & AutocannonBlock> extends Bloc
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, TooltipContext ctx, List<Component> tooltip, TooltipFlag flag) {
-        super.appendHoverText(stack, ctx, tooltip, flag);
-        CBCTooltip.appendTextAutocannon(stack, ctx, tooltip, flag, this.autocannonBlock);
+    public void appendHoverText(ItemStack stack, TooltipContext ctx, net.minecraft.world.item.component.TooltipDisplay display, java.util.function.Consumer<Component> tooltip, TooltipFlag flag) {
+        super.appendHoverText(stack, ctx, display, tooltip, flag);
+        List<Component> lines = new java.util.ArrayList<>();
+        CBCTooltip.appendTextAutocannon(stack, ctx, lines, flag, this.autocannonBlock);
+        lines.forEach(tooltip);
     }
 
     @Override

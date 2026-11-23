@@ -21,7 +21,7 @@ import com.simibubi.create.content.kinetics.fan.processing.AllFanProcessingTypes
 import com.simibubi.create.foundation.blockEntity.SmartBlockEntity;
 import com.simibubi.create.foundation.blockEntity.behaviour.BlockEntityBehaviour;
 
-import net.createmod.catnip.data.Iterate;
+import net.createmod.catnip.api.data.Iterate;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
@@ -30,7 +30,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.StringTag;
 import net.minecraft.nbt.Tag;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.UseOnContext;
@@ -41,7 +41,7 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
-import net.minecraft.world.level.block.state.properties.DirectionProperty;
+import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate.StructureBlockInfo;
 import rbasamoyai.createbigcannons.base.CBCRegistries;
 import rbasamoyai.createbigcannons.cannons.ICannonBlockEntity;
@@ -62,7 +62,7 @@ import rbasamoyai.createbigcannons.utils.CBCUtils;
 
 public class LayeredBigCannonBlockEntity extends SmartBlockEntity implements IBigCannonBlockEntity, WandActionable {
 
-	private static final DirectionProperty FACING = BlockStateProperties.FACING;
+	private static final EnumProperty<Direction> FACING = BlockStateProperties.FACING;
 	private static final Object BUILT_UP_HEATING_RECIPES_KEY = new Object();
 
 	private BigCannonBehavior cannonBehavior;
@@ -100,7 +100,7 @@ public class LayeredBigCannonBlockEntity extends SmartBlockEntity implements IBi
 
 		BlockState state = this.getBlockState();
 
-		if (!this.getLevel().isClientSide && this.isEmpty()) {
+		if (!this.getLevel().isClientSide() && this.isEmpty()) {
 			this.setRemoved();
 			this.getLevel().setBlock(this.worldPosition, Blocks.AIR.defaultBlockState(), 3 | 16);
 			return;
@@ -126,7 +126,7 @@ public class LayeredBigCannonBlockEntity extends SmartBlockEntity implements IBi
 			}
 		}
 
-		if (!this.getLevel().isClientSide) {
+		if (!this.getLevel().isClientSide()) {
 			if (this.clockStack.processedBy == AllFanProcessingTypes.BLASTING) {
 				this.clockStack.processedBy = null;
 				this.clockStack.processingTime = -1;
@@ -157,8 +157,8 @@ public class LayeredBigCannonBlockEntity extends SmartBlockEntity implements IBi
 
 	@Override
 	public InteractionResult onWandUsed(UseOnContext context) {
-		if (!this.getLevel().isClientSide) this.tryFinishHeating();
-		return InteractionResult.sidedSuccess(this.getLevel().isClientSide);
+		if (!this.getLevel().isClientSide()) this.tryFinishHeating();
+		return InteractionResult.SUCCESS;
 	}
 
 	private boolean matchingRecipeCache(BlockRecipe recipe) {
@@ -375,7 +375,7 @@ public class LayeredBigCannonBlockEntity extends SmartBlockEntity implements IBi
 			layerConnectionTag.put(dir.getSerializedName(),
 				this.layersConnectedTowards.get(dir).stream()
 					.map(cannonCastShapeRegistry::getKey)
-					.map(ResourceLocation::toString)
+					.map(Identifier::toString)
 					.map(StringTag::valueOf)
 					.collect(Collectors.toCollection(ListTag::new)));
 		}
@@ -392,13 +392,13 @@ public class LayeredBigCannonBlockEntity extends SmartBlockEntity implements IBi
 		boolean justBored = tag.contains("JustBored");
 
 		this.layersConnectedTowards.clear();
-		CompoundTag layerConnectionTag = tag.getCompound("LayerConnections");
+		CompoundTag layerConnectionTag = tag.getCompoundOrEmpty("LayerConnections");
 		Registry<CannonCastShape> cannonCastShapeRegistry = CBCRegistries.cannonCastShapes();
 		for (Direction dir : Iterate.directions) {
 			if (!layerConnectionTag.contains(dir.getSerializedName())) continue;
-			ListTag connections = layerConnectionTag.getList(dir.getSerializedName(), Tag.TAG_STRING);
+			ListTag connections = layerConnectionTag.getListOrEmpty(dir.getSerializedName());
 			for (int i = 0; i < connections.size(); ++i) {
-				CannonCastShape shape = cannonCastShapeRegistry.get(CBCUtils.location(connections.getString(i)));
+				CannonCastShape shape = cannonCastShapeRegistry.getValue(CBCUtils.location(connections.getStringOr(i, "")));
 				if (shape != null) this.layersConnectedTowards.put(dir, shape);
 			}
 		}
@@ -408,17 +408,17 @@ public class LayeredBigCannonBlockEntity extends SmartBlockEntity implements IBi
 			return;
 		}
 
-		this.baseMaterial = tag.contains("Material") ? BigCannonMaterial.fromNameOrNull(CBCUtils.location(tag.getString("Material"))) : null;
+		this.baseMaterial = tag.contains("Material") ? BigCannonMaterial.fromNameOrNull(CBCUtils.location(tag.getStringOr("Material", ""))) : null;
 		if (this.baseMaterial == null) this.baseMaterial = CBCBigCannonMaterials.STEEL;
 		this.layeredBlocks.clear();
-		ListTag layers = tag.getList("Layers", Tag.TAG_COMPOUND);
+		ListTag layers = tag.getListOrEmpty("Layers");
 		for (int i = 0; i < layers.size(); ++i) {
-			CompoundTag entry = layers.getCompound(i);
-			this.layeredBlocks.put(cannonCastShapeRegistry.get(CBCUtils.location(entry.getString("Shape"))),
-				CBCRegistryUtils.getBlock(CBCUtils.location(entry.getString("Block"))));
+			CompoundTag entry = layers.getCompoundOrEmpty(i);
+			this.layeredBlocks.put(cannonCastShapeRegistry.getValue(CBCUtils.location(entry.getStringOr("Shape", ""))),
+				CBCRegistryUtils.getBlock(CBCUtils.location(entry.getStringOr("Block", ""))));
 		}
-		this.currentFacing = tag.contains("Facing") ? Direction.byName(tag.getString("Facing")) : null;
-		this.completionProgress = tag.getInt("Progress");
+		this.currentFacing = tag.contains("Facing") ? Direction.byName(tag.getStringOr("Facing", "")) : null;
+		this.completionProgress = tag.getIntOr("Progress", 0);
 	}
 
 	@Override

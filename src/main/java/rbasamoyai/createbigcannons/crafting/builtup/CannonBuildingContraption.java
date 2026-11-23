@@ -18,7 +18,7 @@ import com.simibubi.create.api.contraption.ContraptionType;
 import com.simibubi.create.content.contraptions.AssemblyException;
 import com.simibubi.create.content.contraptions.piston.PistonExtensionPoleBlock;
 
-import net.createmod.catnip.data.Iterate;
+import net.createmod.catnip.api.data.Iterate;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
@@ -28,7 +28,7 @@ import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
-import net.minecraft.world.level.block.state.properties.DirectionProperty;
+import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate.StructureBlockInfo;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -58,7 +58,7 @@ public class CannonBuildingContraption extends PoleContraption {
 		super(orientation, retract);
 	}
 
-	private static final DirectionProperty FACING = BlockStateProperties.FACING;
+	private static final EnumProperty<Direction> FACING = BlockStateProperties.FACING;
 
 	@Override
 	protected boolean collectExtensions(Level level, BlockPos pos, Direction direction) throws AssemblyException {
@@ -427,9 +427,9 @@ public class CannonBuildingContraption extends PoleContraption {
 	@Override
 	public void readNBT(Level level, CompoundTag tag, boolean spawnData) {
 		super.readNBT(level, tag, spawnData);
-		this.isActivated = tag.getBoolean("Activated");
+		this.isActivated = tag.getBooleanOr("Activated", false);
 
-		this.material = BigCannonMaterial.fromNameOrNull(CBCUtils.location(tag.getString("Material")));
+		this.material = BigCannonMaterial.fromNameOrNull(CBCUtils.location(tag.getStringOr("Material", "")));
 		if (this.material == null) this.material = CBCBigCannonMaterials.STEEL;
 
         if (spawnData) {
@@ -447,7 +447,7 @@ public class CannonBuildingContraption extends PoleContraption {
                 infoNbt.putInt("x", pos.getX());
                 infoNbt.putInt("y", pos.getY());
                 infoNbt.putInt("z", pos.getZ());
-                infoNbt.putString("id", CBCBlockEntities.LAYERED_CANNON.getKey().location().toString());
+                infoNbt.putString("id", CBCBlockEntities.LAYERED_CANNON.getKey().identifier().toString());
 
                 BlockEntity be = BlockEntity.loadStatic(pos, info.state(), infoNbt, registries);
                 if (be == null)

@@ -53,6 +53,12 @@ import rbasamoyai.createbigcannons.munitions.big_cannon.propellant.BigCartridgeB
 
 public class CBCBlockEntities {
 
+	@SuppressWarnings({"unchecked", "rawtypes"})
+	private static <T extends net.minecraft.world.level.block.entity.BlockEntity> com.tterrag.registrate.util.nullness.NonNullSupplier renderer(
+			com.tterrag.registrate.util.nullness.NonNullSupplier<com.tterrag.registrate.util.nullness.NonNullFunction<net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider.Context, net.minecraft.client.renderer.blockentity.BlockEntityRenderer<? super T, ?>>> factory) {
+		return factory;
+	}
+
 	public static final BlockEntityEntry<BigCannonBlockEntity> CANNON = REGISTRATE
 		.blockEntity("cannon", BigCannonBlockEntity::new)
 		.validBlocks(CBCBlocks.LOG_CANNON_CHAMBER,
@@ -66,14 +72,14 @@ public class CBCBlockEntities {
 	public static final BlockEntityEntry<SlidingBreechBlockEntity> SLIDING_BREECH = REGISTRATE
 		.blockEntity("sliding_breech", SlidingBreechBlockEntity::new)
 		.visual(() -> SlidingBreechVisual::new, false)
-		.renderer(() -> SlidingBreechBlockEntityRenderer::new)
+		.renderer(renderer(() -> SlidingBreechBlockEntityRenderer::new))
 		.validBlocks(CBCBlocks.CAST_IRON_SLIDING_BREECH, CBCBlocks.BRONZE_SLIDING_BREECH, CBCBlocks.STEEL_SLIDING_BREECH)
 		.register();
 
 	public static final BlockEntityEntry<ScrewBreechBlockEntity> SCREW_BREECH = REGISTRATE
 		.blockEntity("screw_breech", ScrewBreechBlockEntity::new)
 		.visual(() -> ScrewBreechVisual.factory(), false)
-		.renderer(() -> ScrewBreechBlockEntityRenderer::new)
+		.renderer(renderer(() -> ScrewBreechBlockEntityRenderer::new))
 		.validBlocks(CBCBlocks.STEEL_SCREW_BREECH, CBCBlocks.NETHERSTEEL_SCREW_BREECH)
 		.register();
 
@@ -92,35 +98,35 @@ public class CBCBlockEntities {
 	public static final BlockEntityEntry<QuickfiringBreechBlockEntity> QUICKFIRING_BREECH = REGISTRATE
 		.blockEntity("quickfiring_breech", QuickfiringBreechBlockEntity::new)
 		.visual(() -> QuickfiringBreechVisual::new)
-		.renderer(() -> QuickfiringBreechBlockEntityRenderer::new)
+		.renderer(renderer(() -> QuickfiringBreechBlockEntityRenderer::new))
 		.validBlocks(CBCBlocks.CAST_IRON_QUICKFIRING_BREECH, CBCBlocks.BRONZE_QUICKFIRING_BREECH, CBCBlocks.STEEL_QUICKFIRING_BREECH)
 		.register();
 
 	public static final BlockEntityEntry<CannonLoaderBlockEntity> CANNON_LOADER = REGISTRATE
 		.blockEntity("cannon_loader", CannonLoaderBlockEntity::new)
 		.visual(() -> ShaftVisual::new, false)
-		.renderer(() -> ShaftRenderer::new)
+		.renderer(renderer(() -> ShaftRenderer::new))
 		.validBlock(CBCBlocks.CANNON_LOADER)
 		.register();
 
 	public static final BlockEntityEntry<CannonMountBlockEntity> CANNON_MOUNT = REGISTRATE
 		.blockEntity("cannon_mount", CannonMountBlockEntity::new)
 		.visual(() -> CannonMountVisual::new)
-		.renderer(() -> CannonMountBlockEntityRenderer::new)
+		.renderer(renderer(() -> CannonMountBlockEntityRenderer::new))
 		.validBlock(CBCBlocks.CANNON_MOUNT)
 		.register();
 
 	public static final BlockEntityEntry<YawControllerBlockEntity> YAW_CONTROLLER = REGISTRATE
 		.blockEntity("yaw_controller", YawControllerBlockEntity::new)
 		.visual(() -> ShaftVisual::new)
-		.renderer(() -> ShaftRenderer::new)
+		.renderer(renderer(() -> ShaftRenderer::new))
 		.validBlock(CBCBlocks.YAW_CONTROLLER)
 		.register();
 
 	public static final BlockEntityEntry<CannonMountExtensionBlockEntity> CANNON_MOUNT_EXTENSION = REGISTRATE
 		.blockEntity("cannon_mount_extension", CannonMountExtensionBlockEntity::new)
 		.visual(() -> ShaftVisual::new)
-		.renderer(() -> ShaftRenderer::new)
+		.renderer(renderer(() -> ShaftRenderer::new))
 		.validBlock(CBCBlocks.CANNON_MOUNT_EXTENSION)
 		.register();
 
@@ -137,33 +143,33 @@ public class CBCBlockEntities {
 	public static final BlockEntityEntry<FuzedBlockEntity> FUZED_BLOCK = REGISTRATE
 		.blockEntity("fuzed_block", FuzedBlockEntity::new)
 		.visual(() -> FuzedBlockVisual::new)
-		.renderer(() -> FuzedBlockEntityRenderer::new)
+		.renderer(renderer(() -> FuzedBlockEntityRenderer::new))
 		.validBlocks(CBCBlocks.HE_SHELL, CBCBlocks.SHRAPNEL_SHELL, CBCBlocks.AP_SHELL, CBCBlocks.DROP_MORTAR_SHELL, CBCBlocks.SMOKE_SHELL)
 		.register();
 
 	public static final BlockEntityEntry<AbstractFluidShellBlockEntity> FLUID_SHELL = REGISTRATE
 		.blockEntity("fluid_shell", IndexPlatform::makeFluidShellBlockEntity)
 		.visual(() -> FuzedBlockVisual::new)
-		.renderer(() -> FuzedBlockEntityRenderer::new)
+		.renderer(renderer(() -> FuzedBlockEntityRenderer::new))
 		.validBlock(CBCBlocks.FLUID_SHELL)
 		.register();
 
 	public static final BlockEntityEntry<AbstractCannonCastBlockEntity> CANNON_CAST = REGISTRATE
 		.blockEntity("cannon_cast", IndexPlatform::makeCast)
-		.renderer(IndexPlatform.getCastRenderer())
+		.renderer(renderer(IndexPlatform.getCastRenderer()))
 		.validBlock(CBCBlocks.CANNON_CAST)
 		.register();
 
 	public static final BlockEntityEntry<FinishedCannonCastBlockEntity> FINISHED_CANNON_CAST = REGISTRATE
 		.blockEntity("finished_cannon_cast", FinishedCannonCastBlockEntity::new)
-		.renderer(() -> FinishedCannonCastBlockEntityRenderer::new)
+		.renderer(renderer(() -> FinishedCannonCastBlockEntityRenderer::new))
 		.validBlock(CBCBlocks.FINISHED_CANNON_CAST)
 		.register();
 
 	public static final BlockEntityEntry<AbstractCannonDrillBlockEntity> CANNON_DRILL = REGISTRATE
 		.blockEntity("cannon_drill", IndexPlatform::makeDrill)
 		.visual(() -> ShaftVisual::new)
-		.renderer(() -> ShaftRenderer::new)
+		.renderer(renderer(() -> ShaftRenderer::new))
 		.validBlock(CBCBlocks.CANNON_DRILL)
 		.register();
 
@@ -176,13 +182,13 @@ public class CBCBlockEntities {
 	public static final BlockEntityEntry<CannonBuilderBlockEntity> CANNON_BUILDER = REGISTRATE
 		.blockEntity("cannon_builder", CannonBuilderBlockEntity::new)
 		.visual(() -> ShaftVisual::new)
-		.renderer(() -> ShaftRenderer::new)
+		.renderer(renderer(() -> ShaftRenderer::new))
 		.validBlock(CBCBlocks.CANNON_BUILDER)
 		.register();
 
 	public static final BlockEntityEntry<LayeredBigCannonBlockEntity> LAYERED_CANNON = REGISTRATE
 		.blockEntity("layered_cannon", LayeredBigCannonBlockEntity::new)
-		.renderer(() -> LayeredCannonBlockEntityRenderer::new)
+		.renderer(renderer(() -> LayeredCannonBlockEntityRenderer::new))
 		.validBlocks(CBCBlocks.BUILT_UP_CANNON,
 			CBCBlocks.VERY_SMALL_STEEL_CANNON_LAYER, CBCBlocks.SMALL_STEEL_CANNON_LAYER, CBCBlocks.MEDIUM_STEEL_CANNON_LAYER, CBCBlocks.LARGE_STEEL_CANNON_LAYER, CBCBlocks.VERY_LARGE_STEEL_CANNON_LAYER,
 			CBCBlocks.VERY_SMALL_NETHERSTEEL_CANNON_LAYER, CBCBlocks.SMALL_NETHERSTEEL_CANNON_LAYER, CBCBlocks.MEDIUM_NETHERSTEEL_CANNON_LAYER, CBCBlocks.LARGE_NETHERSTEEL_CANNON_LAYER, CBCBlocks.VERY_LARGE_NETHERSTEEL_CANNON_LAYER)
@@ -201,14 +207,14 @@ public class CBCBlockEntities {
 	public static final BlockEntityEntry<AbstractAutocannonBreechBlockEntity> AUTOCANNON_BREECH = REGISTRATE
 		.blockEntity("autocannon_breech", IndexPlatform::makeAutocannonBreech)
 		.visual(() -> AutocannonBreechVisual::new)
-		.renderer(() -> AutocannonBreechRenderer::new)
+		.renderer(renderer(() -> AutocannonBreechRenderer::new))
 		.validBlocks(CBCBlocks.CAST_IRON_AUTOCANNON_BREECH, CBCBlocks.BRONZE_AUTOCANNON_BREECH, CBCBlocks.STEEL_AUTOCANNON_BREECH)
 		.register();
 
 	public static final BlockEntityEntry<AutocannonRecoilSpringBlockEntity> AUTOCANNON_RECOIL_SPRING = REGISTRATE
 		.blockEntity("autocannon_recoil_spring", AutocannonRecoilSpringBlockEntity::new)
 		.visual(() -> AutocannonRecoilSpringVisual::new)
-		.renderer(() -> AutocannonRecoilSpringRenderer::new)
+		.renderer(renderer(() -> AutocannonRecoilSpringRenderer::new))
 		.validBlocks(CBCBlocks.CAST_IRON_AUTOCANNON_RECOIL_SPRING, CBCBlocks.BRONZE_AUTOCANNON_RECOIL_SPRING, CBCBlocks.STEEL_AUTOCANNON_RECOIL_SPRING)
 		.register();
 

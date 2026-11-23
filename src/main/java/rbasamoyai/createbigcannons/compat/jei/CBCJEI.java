@@ -31,7 +31,7 @@ import mezz.jei.api.registration.IRecipeTransferRegistration;
 import mezz.jei.api.runtime.IIngredientManager;
 import mezz.jei.api.runtime.IJeiRuntime;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.item.crafting.RecipeHolder;
@@ -113,10 +113,10 @@ public class CBCJEI implements IModPlugin {
 
 	}
 
-	private static final ResourceLocation PLUGIN_ID = CreateBigCannons.resource("jei_plugin");
+	private static final Identifier PLUGIN_ID = CreateBigCannons.resource("jei_plugin");
 
 	@Override
-	public ResourceLocation getPluginUid() {
+	public Identifier getPluginUid() {
 		return PLUGIN_ID;
 	}
 

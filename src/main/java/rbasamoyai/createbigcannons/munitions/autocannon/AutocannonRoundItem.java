@@ -37,11 +37,13 @@ public abstract class AutocannonRoundItem extends Item {
 	}
 
 	@Override
-	public void appendHoverText(ItemStack stack, TooltipContext ctx, List<Component> tooltipComponents, TooltipFlag isAdvanced) {
-		super.appendHoverText(stack, ctx, tooltipComponents, isAdvanced);
+	public void appendHoverText(ItemStack stack, TooltipContext ctx, net.minecraft.world.item.component.TooltipDisplay display, java.util.function.Consumer<Component> tooltipAdder, TooltipFlag isAdvanced) {
+		super.appendHoverText(stack, ctx, display, tooltipAdder, isAdvanced);
+		java.util.List<Component> tooltipComponents = new java.util.ArrayList<>();
 		if (stack.getOrDefault(CBCDataComponents.AUTOCANNON_TRACER, false)) {
-			CreateLang.builder("tooltip").translate(CreateBigCannons.MOD_ID + ".tracer").addTo(tooltipComponents);
+			tooltipComponents.add(CreateLang.builder("tooltip").translate(CreateBigCannons.MOD_ID + ".tracer").component());
 		}
+		tooltipComponents.forEach(tooltipAdder);
 	}
 
 }

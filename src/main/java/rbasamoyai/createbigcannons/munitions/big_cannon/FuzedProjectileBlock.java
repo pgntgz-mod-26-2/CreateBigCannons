@@ -6,7 +6,7 @@ import javax.annotation.Nullable;
 
 import com.simibubi.create.foundation.block.IBE;
 
-import net.createmod.catnip.data.Iterate;
+import net.createmod.catnip.api.data.Iterate;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
@@ -16,7 +16,7 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.ItemInteractionResult;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -53,25 +53,31 @@ public abstract class FuzedProjectileBlock<BLOCK_ENTITY extends FuzedBlockEntity
 
 	@Override
 	public AbstractBigCannonProjectile getProjectile(Level level, List<StructureBlockInfo> projectileBlocks) {
-		FuzedBigCannonProjectile projectile = this.getAssociatedEntityType().create(level);
-		projectile.setTracer(getTracerFromBlocks(projectileBlocks, level.registryAccess()));
-		projectile.setFuze(getFuzeFromBlocks(projectileBlocks, level.registryAccess()));
+		FuzedBigCannonProjectile projectile = this.getAssociatedEntityType().create(level, net.minecraft.world.entity.EntitySpawnReason.TRIGGERED);
+		if (projectile != null) {
+			projectile.setTracer(getTracerFromBlocks(projectileBlocks, level.registryAccess()));
+			projectile.setFuze(getFuzeFromBlocks(projectileBlocks, level.registryAccess()));
+		}
 		return projectile;
 	}
 
 	@Override
 	public AbstractBigCannonProjectile getProjectile(Level level, ItemStack itemStack) {
-		FuzedBigCannonProjectile projectile = this.getAssociatedEntityType().create(level);
-		projectile.setTracer(getTracerFromItemStack(itemStack));
-		projectile.setFuze(getFuzeFromItemStack(itemStack));
+		FuzedBigCannonProjectile projectile = this.getAssociatedEntityType().create(level, net.minecraft.world.entity.EntitySpawnReason.TRIGGERED);
+		if (projectile != null) {
+			projectile.setTracer(getTracerFromItemStack(itemStack));
+			projectile.setFuze(getFuzeFromItemStack(itemStack));
+		}
 		return projectile;
 	}
 
 	@Override
 	public AbstractBigCannonProjectile getProjectile(Level level, BlockPos pos, BlockState state) {
-		FuzedBigCannonProjectile projectile = this.getAssociatedEntityType().create(level);
-		projectile.setTracer(getTracerFromBlock(level, pos, state));
-		projectile.setFuze(getFuzeFromBlock(level, pos, state));
+		FuzedBigCannonProjectile projectile = this.getAssociatedEntityType().create(level, net.minecraft.world.entity.EntitySpawnReason.TRIGGERED);
+		if (projectile != null) {
+			projectile.setTracer(getTracerFromBlock(level, pos, state));
+			projectile.setFuze(getFuzeFromBlock(level, pos, state));
+		}
 		return projectile;
 	}
 
@@ -79,7 +85,7 @@ public abstract class FuzedProjectileBlock<BLOCK_ENTITY extends FuzedBlockEntity
 	protected AbstractBigCannonProjectile spawnFromExplosion(Level level, BlockPos pos, BlockState state, Explosion explosion) {
 		AbstractBigCannonProjectile projectile = super.spawnFromExplosion(level, pos, state, explosion);
 		if (projectile instanceof FuzedBigCannonProjectile fuzedProjectile) {
-			fuzedProjectile.setExplosionCountdown(level.random.nextInt(10) + 5);
+			fuzedProjectile.setExplosionCountdown(level.getRandom().nextInt(10) + 5);
 		}
 		return projectile;
 	}
@@ -88,7 +94,7 @@ public abstract class FuzedProjectileBlock<BLOCK_ENTITY extends FuzedBlockEntity
 		if (blocks.isEmpty()) return ItemStack.EMPTY;
 		StructureBlockInfo info = blocks.get(0);
 		if (info.nbt() == null) return ItemStack.EMPTY;
-        return ItemStack.parseOptional(registries, info.nbt().getCompound("Fuze"));
+        return info.nbt().getCompound("Fuze").flatMap(t -> ItemStack.OPTIONAL_CODEC.parse(registries.createSerializationContext(net.minecraft.nbt.NbtOps.INSTANCE), t).result()).orElse(ItemStack.EMPTY);
 	}
 
 	public static ItemStack getFuzeFromBlock(Level level, BlockPos pos, BlockState state) {
@@ -100,7 +106,7 @@ public abstract class FuzedProjectileBlock<BLOCK_ENTITY extends FuzedBlockEntity
         StructureBlockInfo info = super.getHandloadingInfo(stack, localPos, cannonOrientation, registries);
         if (info.nbt() != null) {
             ItemStack fuze = getFuzeFromItemStack(stack);
-            info.nbt().put("Fuze", fuze.saveOptional(registries));
+            info.nbt().put("Fuze", ItemStack.OPTIONAL_CODEC.encodeStart(registries.createSerializationContext(net.minecraft.nbt.NbtOps.INSTANCE), fuze).getOrThrow());
         }
         return info;
     }
@@ -109,19 +115,19 @@ public abstract class FuzedProjectileBlock<BLOCK_ENTITY extends FuzedBlockEntity
     public ItemStack getExtractedItem(StructureBlockInfo info, HolderLookup.Provider registries) {
         ItemStack stack = super.getExtractedItem(info, registries);
         if (info.nbt() != null) {
-            ItemStack fuze = ItemStack.parseOptional(registries, info.nbt().getCompound("Fuze"));
+            ItemStack fuze = info.nbt().getCompound("Fuze").flatMap(t -> ItemStack.OPTIONAL_CODEC.parse(registries.createSerializationContext(net.minecraft.nbt.NbtOps.INSTANCE), t).result()).orElse(ItemStack.EMPTY);
             stack.set(CBCDataComponents.FUZE, fuze.isEmpty() ? ItemContainerContents.EMPTY : ItemContainerContents.fromItems(List.of(fuze)));
         }
         return stack;
     }
 
     @Override
-	public ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hitResult) {
+	public InteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hitResult) {
 		if (hand == InteractionHand.OFF_HAND)
-			return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+			return InteractionResult.TRY_WITH_EMPTY_HAND;
 		FuzedBlockEntity fuzedBlock = this.getBlockEntity(level, pos);
 		if (fuzedBlock == null)
-			return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+			return InteractionResult.TRY_WITH_EMPTY_HAND;
 		Direction fuzeFace = state.getValue(FACING);
 		if (this.isBaseFuze())
 			fuzeFace = fuzeFace.getOpposite();
@@ -131,11 +137,11 @@ public abstract class FuzedProjectileBlock<BLOCK_ENTITY extends FuzedBlockEntity
         } else if (stack.getItem() instanceof FuzeItem && hitResult.getDirection() == fuzeFace) {
             slot = 1;
         } else {
-            return stack.isEmpty() ? ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION : ItemInteractionResult.FAIL;
+            return stack.isEmpty() ? InteractionResult.TRY_WITH_EMPTY_HAND : InteractionResult.FAIL;
         }
         if (!fuzedBlock.getItem(slot).isEmpty())
-            return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
-        if (!level.isClientSide) {
+            return InteractionResult.TRY_WITH_EMPTY_HAND;
+        if (!level.isClientSide()) {
             ItemStack copy = player.getAbilities().instabuild ? stack.copy() : stack.split(1);
             copy.setCount(1);
             fuzedBlock.setItem(slot, copy);
@@ -145,7 +151,7 @@ public abstract class FuzedProjectileBlock<BLOCK_ENTITY extends FuzedBlockEntity
             }
         }
         level.playSound(null, pos, SoundEvents.ITEM_FRAME_ADD_ITEM, SoundSource.NEUTRAL, 1.0f, 1.0f);
-        return ItemInteractionResult.sidedSuccess(level.isClientSide);
+        return InteractionResult.SUCCESS;
 	}
 
     @Override
@@ -164,7 +170,7 @@ public abstract class FuzedProjectileBlock<BLOCK_ENTITY extends FuzedBlockEntity
         } else {
             return InteractionResult.PASS;
         }
-        if (!level.isClientSide) {
+        if (!level.isClientSide()) {
             ItemStack resultStack = fuzedBlock.removeItem(slot, 1);
             if (!player.addItem(resultStack) && !player.isCreative()) {
                 ItemEntity item = player.drop(resultStack, false);
@@ -179,14 +185,14 @@ public abstract class FuzedProjectileBlock<BLOCK_ENTITY extends FuzedBlockEntity
             }
         }
         level.playSound(player, pos, SoundEvents.ITEM_FRAME_REMOVE_ITEM, SoundSource.NEUTRAL, 1.0f, 1.0f);
-        return InteractionResult.sidedSuccess(level.isClientSide);
+        return InteractionResult.SUCCESS;
     }
 
 	public abstract boolean isBaseFuze();
 
 	@Override
-	public void neighborChanged(BlockState state, Level level, BlockPos pos, Block neighborBlock, BlockPos neighborPos, boolean isMoving) {
-		if (!level.isClientSide) {
+	public void neighborChanged(BlockState state, Level level, BlockPos pos, Block neighborBlock, @javax.annotation.Nullable net.minecraft.world.level.redstone.Orientation orientation, boolean isMoving) {
+		if (!level.isClientSide()) {
 			if (!level.getBlockTicks().willTickThisTick(pos, this)) {
 				level.scheduleTick(pos, this, 0);
 			}
@@ -224,8 +230,8 @@ public abstract class FuzedProjectileBlock<BLOCK_ENTITY extends FuzedBlockEntity
 	}
 
     @Override
-    public ItemStack getCloneItemStack(LevelReader level, BlockPos pos, BlockState state) {
-        ItemStack item = super.getCloneItemStack(level, pos, state);
+    public ItemStack getCloneItemStack(LevelReader level, BlockPos pos, BlockState state, boolean includeData) {
+        ItemStack item = super.getCloneItemStack(level, pos, state, includeData);
         if (level.getBlockEntity(pos) instanceof FuzedBlockEntity be) {
             ItemStack fuze = be.getFuze();
             item.set(CBCDataComponents.FUZE, fuze.isEmpty() ? ItemContainerContents.EMPTY : ItemContainerContents.fromItems(List.of(fuze)));

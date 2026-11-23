@@ -16,7 +16,7 @@ import com.mojang.logging.LogUtils;
 import net.minecraft.data.CachedOutput;
 import net.minecraft.data.DataProvider;
 import net.minecraft.data.PackOutput;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 public abstract class CBCDataProvider implements DataProvider {
 
@@ -34,12 +34,12 @@ public abstract class CBCDataProvider implements DataProvider {
 
 	@Override
 	public final CompletableFuture<?> run(CachedOutput cache) {
-		Map<ResourceLocation, JsonObject> dataToWrite = new LinkedHashMap<>();
+		Map<Identifier, JsonObject> dataToWrite = new LinkedHashMap<>();
 		this.generateData(dataToWrite::put);
 
 		return CompletableFuture.allOf(dataToWrite.entrySet().stream()
 			.map(entry -> {
-				ResourceLocation loc = entry.getKey();
+				Identifier loc = entry.getKey();
 				Path path = this.output.getOutputFolder()
 					.resolve("data/" + loc.getNamespace() + "/" + this.folder + "/" + loc.getPath() + ".json");
 				String s = GSON.toJson(entry.getValue());
@@ -48,6 +48,6 @@ public abstract class CBCDataProvider implements DataProvider {
 			.toArray(i -> new CompletableFuture[i]));
 	}
 
-	protected abstract void generateData(BiConsumer<ResourceLocation, JsonObject> cons);
+	protected abstract void generateData(BiConsumer<Identifier, JsonObject> cons);
 
 }

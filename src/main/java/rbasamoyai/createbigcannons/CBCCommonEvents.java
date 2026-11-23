@@ -11,7 +11,7 @@ import com.simibubi.create.content.kinetics.deployer.DeployerBlockEntity;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.RegistryAccess;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.packs.resources.PreparableReloadListener;
@@ -247,7 +247,7 @@ public class CBCCommonEvents {
 		FluidDragHandler.syncTo(player);
 	}
 
-	public static void onAddReloadListeners(BiConsumer<PreparableReloadListener, ResourceLocation> cons, RegistryAccess access) {
+	public static void onAddReloadListeners(BiConsumer<PreparableReloadListener, Identifier> cons, RegistryAccess access) {
 		cons.accept(BlockRecipeFinder.LISTENER, CreateBigCannons.resource("block_recipe_finder"));
 		cons.accept(new BlockRecipesManager.ReloadListener(access), CreateBigCannons.resource("block_recipe_manager"));
 		cons.accept(BlockArmorPropertiesHandler.BlockReloadListener.INSTANCE, CreateBigCannons.resource("block_hardness_handler"));
@@ -276,26 +276,26 @@ public class CBCCommonEvents {
 		if (containerItem.getItem() instanceof BigCartridgeBlockItem cartridge && deployerItem.is(CBCTags.CBCItemTags.NITROPOWDER)) {
 			int power = BigCartridgeBlockItem.getPower(containerItem);
 			if (power < cartridge.getMaximumPowerLevels()) {
-				cons.accept(() -> Optional.of(new RecipeHolder<>(CBCRecipeTypes.BIG_CARTRIDGE_FILLING_DEPLOYER.getId(),
+				cons.accept(() -> Optional.of(new RecipeHolder<>(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.RECIPE, CBCRecipeTypes.BIG_CARTRIDGE_FILLING_DEPLOYER.getId()),
                     new BigCartridgeFillingDeployerRecipe(power, power + 1))), 25);
 			}
 		}
 		if (CBCItems.FILLED_AUTOCANNON_CARTRIDGE.isIn(containerItem)
 			&& deployerItem.getItem() instanceof AutocannonRoundItem) {
-			cons.accept(() -> Optional.of(new RecipeHolder<>(CBCRecipeTypes.CARTRIDGE_ASSEMBLY_DEPLOYER.getId(),
+			cons.accept(() -> Optional.of(new RecipeHolder<>(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.RECIPE, CBCRecipeTypes.CARTRIDGE_ASSEMBLY_DEPLOYER.getId()),
                 new CartridgeAssemblyDeployerRecipe(deployerItem))), 25);
 		}
 		MunitionFuzingDeployerRecipe fuzingRecipe = new MunitionFuzingDeployerRecipe(containerItem, deployerItem);
 		if (fuzingRecipe.matches(container, level)) {
-			cons.accept(() -> Optional.of(new RecipeHolder<>(CBCRecipeTypes.MUNITION_FUZING_DEPLOYER.getId(), fuzingRecipe)), 25);
+			cons.accept(() -> Optional.of(new RecipeHolder<>(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.RECIPE, CBCRecipeTypes.MUNITION_FUZING_DEPLOYER.getId()), fuzingRecipe)), 25);
 		}
 		TracerApplicationDeployerRecipe tracerRecipe = new TracerApplicationDeployerRecipe(containerItem, deployerItem);
 		if (tracerRecipe.matches(container, level)) {
-			cons.accept(() -> Optional.of(new RecipeHolder<>(CBCRecipeTypes.TRACER_APPLICATION_DEPLOYER.getId(), tracerRecipe)), 25);
+			cons.accept(() -> Optional.of(new RecipeHolder<>(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.RECIPE, CBCRecipeTypes.TRACER_APPLICATION_DEPLOYER.getId()), tracerRecipe)), 25);
 		}
 		AutocannonAmmoContainerFillingDeployerRecipe ammoContainerRecipe = new AutocannonAmmoContainerFillingDeployerRecipe(containerItem, deployerItem);
 		if (ammoContainerRecipe.matches(container, level)) {
-			cons.accept(() -> Optional.of(new RecipeHolder<>(CBCRecipeTypes.AUTOCANNON_AMMO_CONTAINER_FILLING_DEPLOYER.getId(), ammoContainerRecipe)), 25);
+			cons.accept(() -> Optional.of(new RecipeHolder<>(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.RECIPE, CBCRecipeTypes.AUTOCANNON_AMMO_CONTAINER_FILLING_DEPLOYER.getId()), ammoContainerRecipe)), 25);
 		}
 	}
 

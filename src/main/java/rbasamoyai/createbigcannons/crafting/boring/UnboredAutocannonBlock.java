@@ -5,7 +5,7 @@ import java.util.function.Supplier;
 import com.mojang.serialization.MapCodec;
 import com.simibubi.create.AllShapes;
 
-import net.createmod.catnip.math.VoxelShaper;
+import net.createmod.catnip.api.math.VoxelShaper;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.BlockGetter;

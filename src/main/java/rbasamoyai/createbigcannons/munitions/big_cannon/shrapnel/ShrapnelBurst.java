@@ -38,7 +38,7 @@ public class ShrapnelBurst extends CBCProjectileBurst {
 	@Override
 	public void tick() {
 		super.tick();
-		if (this.level().isClientSide) {
+		if (this.level().isClientSide()) {
 			ParticleOptions trailParticle = this.getTrailParticle();
 			if (trailParticle != null) {
 				for (SubProjectile subProjectile : this.subProjectiles) {
@@ -67,7 +67,7 @@ public class ShrapnelBurst extends CBCProjectileBurst {
 
 		BlockPos pos = result.getBlockPos();
 		BlockState state = this.level().getChunk(pos).getBlockState(pos);
-		if (!this.level().isClientSide && state.getDestroySpeed(this.level(), pos) != -1 && this.canDestroyBlock(state)) {
+		if (!this.level().isClientSide() && state.getDestroySpeed(this.level(), pos) != -1 && this.canDestroyBlock(state)) {
             BlockArmorPropertiesProvider blockArmor = BlockArmorPropertiesHandler.getProperties(state);
             BallisticPropertiesComponent ballistics = this.getProperties().ballistics();
 
@@ -91,7 +91,7 @@ public class ShrapnelBurst extends CBCProjectileBurst {
 			ParticleOptions options = new BlockParticleOption(ParticleTypes.BLOCK, state);
 			for (ServerPlayer player : slevel.players()) {
 				if (player.distanceToSqr(pos.getX(), pos.getY(), pos.getZ()) < 1024d)
-					slevel.sendParticles(player, options, true, pos.getX(), pos.getY(), pos.getZ(), 20, 0.4, 2, 0.4, 1);
+					slevel.sendParticles(player, options, true, false, pos.getX(), pos.getY(), pos.getZ(), 20, 0.4, 2, 0.4, 1);
 			}
 		}
 		SoundType type = state.getSoundType();
@@ -107,7 +107,7 @@ public class ShrapnelBurst extends CBCProjectileBurst {
 	@Override public double getSubProjectileHeight() { return 0.8; }
 
 	protected DamageSource getDamageSource() {
-		return new CannonDamageSource(CannonDamageSource.getDamageRegistry(this.level()).getHolderOrThrow(CBCDamageTypes.SHRAPNEL),
+		return new CannonDamageSource(CannonDamageSource.getDamageRegistry(this.level()).getOrThrow(CBCDamageTypes.SHRAPNEL),
 			this.getProperties().damage().ignoresEntityArmor());
 	}
 

@@ -1,21 +1,52 @@
 package rbasamoyai.createbigcannons.munitions.autocannon.ammo_container;
 
-import javax.annotation.Nonnull;
-
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.items.IItemHandler;
+import net.neoforged.neoforge.transfer.ResourceHandler;
+import net.neoforged.neoforge.transfer.TransferPreconditions;
+import net.neoforged.neoforge.transfer.item.ItemResource;
+import net.neoforged.neoforge.transfer.transaction.SnapshotJournal;
+import net.neoforged.neoforge.transfer.transaction.TransactionContext;
 import rbasamoyai.createbigcannons.munitions.autocannon.AutocannonAmmoType;
 
-public record AutocannonAmmoContainerInterface(AutocannonAmmoContainerBlockEntity be) implements IItemHandler {
+public class AutocannonAmmoContainerInterface implements ResourceHandler<ItemResource> {
 
 	private static final int AMMO_SLOT = 0;
 	private static final int TRACER_SLOT = 1;
 
-	@Override public int getSlots() { return 2; }
+	private final AutocannonAmmoContainerBlockEntity be;
+	private final SnapshotJournal<Snapshot> journal = new SnapshotJournal<>() {
+		@Override
+		protected Snapshot createSnapshot() {
+			return new Snapshot(
+				AutocannonAmmoContainerInterface.this.be.getMainAmmoStack().copy(),
+				AutocannonAmmoContainerInterface.this.be.getTracerStack().copy()
+			);
+		}
 
-	@Nonnull
+		@Override
+		protected void revertToSnapshot(Snapshot snapshot) {
+			AutocannonAmmoContainerInterface.this.be.setItem(AMMO_SLOT, snapshot.ammo());
+			AutocannonAmmoContainerInterface.this.be.setItem(TRACER_SLOT, snapshot.tracer());
+		}
+
+		@Override
+		protected void onRootCommit(Snapshot originalState) {
+			AutocannonAmmoContainerInterface.this.be.setChanged();
+		}
+	};
+
+	private record Snapshot(ItemStack ammo, ItemStack tracer) {}
+
+	public AutocannonAmmoContainerInterface(AutocannonAmmoContainerBlockEntity be) {
+		this.be = be;
+	}
+
 	@Override
-	public ItemStack getStackInSlot(int slot) {
+	public int size() {
+		return 2;
+	}
+
+	private ItemStack getStack(int slot) {
 		return switch (slot) {
 			case AMMO_SLOT -> this.be.getMainAmmoStack();
 			case TRACER_SLOT -> this.be.getTracerStack();
@@ -23,16 +54,38 @@ public record AutocannonAmmoContainerInterface(AutocannonAmmoContainerBlockEntit
 		};
 	}
 
-	@Nonnull
 	@Override
-	public ItemStack insertItem(int slot, @Nonnull ItemStack stack, boolean simulate) {
-		if (slot != AMMO_SLOT && slot != TRACER_SLOT) return stack;
-		AutocannonAmmoType ammoType = this.be.getAmmoType();
-		if (!ammoType.isValidMunition(stack)) return stack;
+	public ItemResource getResource(int index) {
+		return ItemResource.of(this.getStack(index));
+	}
 
-		boolean ammoSlot = slot == AMMO_SLOT;
+	@Override
+	public long getAmountAsLong(int index) {
+		return this.getStack(index).getCount();
+	}
+
+	@Override
+	public long getCapacityAsLong(int index, ItemResource resource) {
+		if (index != AMMO_SLOT && index != TRACER_SLOT) return 0;
+		return index == AMMO_SLOT ? this.be.getMainAmmoCapacity() : this.be.getTracerAmmoCapacity();
+	}
+
+	@Override
+	public boolean isValid(int index, ItemResource resource) {
+		return this.be.getAmmoType().isValidMunition(resource.toStack(1));
+	}
+
+	@Override
+	public int insert(int index, ItemResource resource, int amount, TransactionContext transaction) {
+		TransferPreconditions.checkNonEmptyNonNegative(resource, amount);
+		if ((index != AMMO_SLOT && index != TRACER_SLOT) || amount <= 0) return 0;
+		ItemStack stack = resource.toStack(1);
+		AutocannonAmmoType ammoType = this.be.getAmmoType();
+		if (!ammoType.isValidMunition(stack)) return 0;
+
+		boolean ammoSlot = index == AMMO_SLOT;
 		ItemStack currentStack = ammoSlot ? this.be.getMainAmmoStack() : this.be.getTracerStack();
-		if (!currentStack.isEmpty() && !ItemStack.isSameItemSameComponents(stack, currentStack)) return stack;
+		if (!currentStack.isEmpty() && !resource.matches(currentStack)) return 0;
 
 		int currentCapacity;
 		if (ammoType == AutocannonAmmoType.NONE) {
@@ -41,50 +94,32 @@ public record AutocannonAmmoContainerInterface(AutocannonAmmoContainerBlockEntit
 			currentCapacity = ammoSlot ? this.be.getMainAmmoCapacity() : this.be.getTracerAmmoCapacity();
 			currentCapacity -= currentStack.getCount();
 		}
-		int canAdd = Math.min(currentCapacity, stack.getCount());
-		if (canAdd < 1) return stack;
-		if (!simulate) {
-			if (currentStack.isEmpty()) {
-				ItemStack copy = stack.copy();
-				copy.setCount(canAdd);
-				this.be.setItem(slot, copy);
-			} else {
-				currentStack.grow(canAdd);
-			}
-			this.be.setChanged();
+		int canAdd = Math.min(currentCapacity, amount);
+		if (canAdd < 1) return 0;
+
+		this.journal.updateSnapshots(transaction);
+		if (currentStack.isEmpty()) {
+			this.be.setItem(index, resource.toStack(canAdd));
+		} else {
+			currentStack.grow(canAdd);
 		}
-		ItemStack ret = stack.copy();
-		ret.shrink(canAdd);
-		return ret;
+		return canAdd;
 	}
 
-	@Nonnull
 	@Override
-	public ItemStack extractItem(int slot, int amount, boolean simulate) {
-		if (slot != AMMO_SLOT && slot != TRACER_SLOT) return ItemStack.EMPTY;
+	public int extract(int index, ItemResource resource, int amount, TransactionContext transaction) {
+		TransferPreconditions.checkNonEmptyNonNegative(resource, amount);
+		if ((index != AMMO_SLOT && index != TRACER_SLOT) || amount <= 0) return 0;
 
-		boolean ammoSlot = slot == AMMO_SLOT;
-		ItemStack currentStack = ammoSlot ? this.be.getMainAmmoStack() : this.be.getTracerStack();
-		if (currentStack.isEmpty()) return ItemStack.EMPTY;
+		ItemStack currentStack = index == AMMO_SLOT ? this.be.getMainAmmoStack() : this.be.getTracerStack();
+		if (currentStack.isEmpty() || !resource.matches(currentStack)) return 0;
 
 		int maxRemove = Math.min(currentStack.getCount(), amount);
-		if (maxRemove < 1) return ItemStack.EMPTY;
-		ItemStack ret = currentStack.copy();
-		ret.setCount(maxRemove);
-		if (!simulate) {
-			currentStack.shrink(maxRemove);
-			if (currentStack.isEmpty()) this.be.setItem(slot, ItemStack.EMPTY);
-			this.be.setChanged();
-		}
-		return ret;
+		if (maxRemove < 1) return 0;
+
+		this.journal.updateSnapshots(transaction);
+		currentStack.shrink(maxRemove);
+		if (currentStack.isEmpty()) this.be.setItem(index, ItemStack.EMPTY);
+		return maxRemove;
 	}
-
-	@Override
-	public int getSlotLimit(int slot) {
-		if (slot != AMMO_SLOT && slot != TRACER_SLOT) return 0;
-		return slot == AMMO_SLOT ? this.be.getMainAmmoCapacity() : this.be.getTracerAmmoCapacity();
-	}
-
-	@Override public boolean isItemValid(int slot, @Nonnull ItemStack stack) { return this.be.getAmmoType().isValidMunition(stack); }
-
 }

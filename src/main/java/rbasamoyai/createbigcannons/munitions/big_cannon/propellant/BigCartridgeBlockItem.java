@@ -23,13 +23,15 @@ public class BigCartridgeBlockItem extends BlockItem {
 	}
 
 	@Override
-	public void appendHoverText(ItemStack stack, TooltipContext ctx, List<Component> tooltipComponents, TooltipFlag isAdvanced) {
-		super.appendHoverText(stack, ctx, tooltipComponents, isAdvanced);
+	public void appendHoverText(ItemStack stack, TooltipContext ctx, net.minecraft.world.item.component.TooltipDisplay display, java.util.function.Consumer<Component> tooltipAdder, TooltipFlag isAdvanced) {
+		super.appendHoverText(stack, ctx, display, tooltipAdder, isAdvanced);
+		java.util.List<Component> tooltipComponents = new java.util.ArrayList<>();
 		CBCTooltip.appendBigCartridgePropellantPowerText(stack, ctx, tooltipComponents, isAdvanced, this.cartridgeBlock);
 		CBCTooltip.appendMuzzleVelocityText(stack, ctx, tooltipComponents, isAdvanced, this.cartridgeBlock);
 		CBCTooltip.appendPropellantStressText(stack, ctx, tooltipComponents, isAdvanced, this.cartridgeBlock);
 		if (stack.getOrDefault(CBCDataComponents.DAMP, false))
 			tooltipComponents.add(Component.translatable("block." + CreateBigCannons.MOD_ID + ".propellant.tooltip.damp").withStyle(ChatFormatting.BLUE));
+		tooltipComponents.forEach(tooltipAdder);
 	}
 
     public int getMaximumPowerLevels() {

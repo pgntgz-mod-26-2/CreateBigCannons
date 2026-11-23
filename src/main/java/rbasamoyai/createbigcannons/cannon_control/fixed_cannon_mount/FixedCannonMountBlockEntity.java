@@ -23,7 +23,7 @@ import com.simibubi.create.foundation.blockEntity.behaviour.ValueSettingsBoard;
 import com.simibubi.create.foundation.blockEntity.behaviour.ValueSettingsFormatter;
 import com.simibubi.create.foundation.utility.CreateLang;
 
-import net.createmod.catnip.math.VecHelper;
+import net.createmod.catnip.api.math.VecHelper;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -41,7 +41,8 @@ import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.capabilities.Capabilities;
-import net.neoforged.neoforge.items.IItemHandler;
+import net.neoforged.neoforge.transfer.ResourceHandler;
+import net.neoforged.neoforge.transfer.item.ItemResource;
 import rbasamoyai.createbigcannons.CreateBigCannons;
 import rbasamoyai.createbigcannons.cannon_control.ControlPitchContraption;
 import rbasamoyai.createbigcannons.cannon_control.cannon_mount.ExtendsCannonMount;
@@ -205,7 +206,7 @@ public class FixedCannonMountBlockEntity extends SmartBlockEntity implements IDi
 			return;
 		if (this.mountedContraption != null) {
 			this.resetContraptionToOffset();
-			this.mountedContraption.save(new CompoundTag()); // Crude refresh of block data
+			this.mountedContraption.getContraption().writeNBT(this.level.registryAccess(), false); // Crude refresh of block data
 			this.mountedContraption.disassemble();
 			AllSoundEvents.CONTRAPTION_DISASSEMBLE.playOnServer(this.getLevel(), this.worldPosition);
 		}
@@ -228,7 +229,7 @@ public class FixedCannonMountBlockEntity extends SmartBlockEntity implements IDi
 		if (!(contraption.getContraption() instanceof AbstractMountedCannonContraption))
 			return;
 		this.mountedContraption = contraption;
-		if (!this.level.isClientSide) {
+		if (!this.level.isClientSide()) {
 			this.running = true;
 			this.sendData();
 		}
@@ -236,7 +237,7 @@ public class FixedCannonMountBlockEntity extends SmartBlockEntity implements IDi
 
 	@Override
 	public void onStall() {
-		if (!this.level.isClientSide)
+		if (!this.level.isClientSide())
 			this.sendData();
 	}
 
@@ -264,7 +265,7 @@ public class FixedCannonMountBlockEntity extends SmartBlockEntity implements IDi
     @Override
 	public void remove() {
 		this.remove = true;
-		if (!this.level.isClientSide)
+		if (!this.level.isClientSide())
 			this.disassemble();
 		super.remove();
 	}
@@ -284,9 +285,9 @@ public class FixedCannonMountBlockEntity extends SmartBlockEntity implements IDi
 	@Override
 	protected void read(CompoundTag tag, HolderLookup.Provider registry, boolean clientPacket) {
 		super.read(tag, registry, clientPacket);
-		this.running = tag.getBoolean("Running");
-		this.cannonYaw = tag.getFloat("CannonYaw");
-		this.cannonPitch = tag.getFloat("CannonPitch");
+		this.running = tag.getBooleanOr("Running", false);
+		this.cannonYaw = tag.getFloatOr("CannonYaw", 0f);
+		this.cannonPitch = tag.getFloatOr("CannonPitch", 0f);
 		this.lastException = AssemblyException.read(tag, registry);
         this.reassemble = tag.contains("TryReassembling");
 
@@ -314,8 +315,8 @@ public class FixedCannonMountBlockEntity extends SmartBlockEntity implements IDi
 
     @Nullable
     @Override
-    public IItemHandler getItemHandler(Direction side) {
-        return this.mountedContraption == null ? null : this.mountedContraption.getCapability(Capabilities.ItemHandler.ENTITY);
+    public ResourceHandler<ItemResource> getItemHandler(Direction side) {
+        return this.mountedContraption == null ? null : this.mountedContraption.getCapability(Capabilities.Item.ENTITY);
     }
 
     @Override public String getClipboardKey() { return "Angles"; }
@@ -331,8 +332,8 @@ public class FixedCannonMountBlockEntity extends SmartBlockEntity implements IDi
     public boolean readFromClipboard(HolderLookup.Provider registries, CompoundTag tag, Player player, Direction side, boolean simulate) {
         if (simulate)
             return true;
-        this.pitchSlot.setValue(tag.getInt("Pitch"));
-        this.yawSlot.setValue(tag.getInt("Yaw"));
+        this.pitchSlot.setValue(tag.getIntOr("Pitch", 0));
+        this.yawSlot.setValue(tag.getIntOr("Yaw", 0));
         this.notifyUpdate();
         return true;
     }
@@ -411,7 +412,7 @@ public class FixedCannonMountBlockEntity extends SmartBlockEntity implements IDi
 
 		@Override
 		public void read(CompoundTag nbt, HolderLookup.Provider registries, boolean clientPacket) {
-			this.value = nbt.getInt(this.pitch ? "PitchAdjustment" : "YawAdjustment");
+			this.value = nbt.getIntOr(this.pitch ? "PitchAdjustment" : "YawAdjustment", 0);
 		}
 	}
 

@@ -75,7 +75,7 @@ public abstract class CannonMountInterfaceBlockEntity extends KineticBlockEntity
     @Override
     protected void read(CompoundTag tag, HolderLookup.Provider registries, boolean clientPacket) {
         super.read(tag, registries, clientPacket);
-        this.sequencedAngleLimit = tag.contains("SequencedAngleLimit") ? tag.getDouble("SequencedAngleLimit") : -1;
+        this.sequencedAngleLimit = tag.contains("SequencedAngleLimit") ? tag.getDoubleOr("SequencedAngleLimit", -1.0) : -1;
     }
 
 	public static class PitchInterface extends CannonMountInterfaceBlockEntity {

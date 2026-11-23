@@ -6,26 +6,23 @@ import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import com.simibubi.create.foundation.particle.ICustomParticleData;
 
-import net.minecraft.client.particle.ParticleProvider;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleType;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.util.ExtraCodecs;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
 import rbasamoyai.createbigcannons.index.CBCParticleTypes;
 
 public record SparkParticleData(Vector3f color) implements ParticleOptions, ICustomParticleData<SparkParticleData> {
 
 	private static final MapCodec<SparkParticleData> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
-        ExtraCodecs.VECTOR3F.fieldOf("scale").forGetter(p -> p.color)).apply(i, SparkParticleData::new)
+        ExtraCodecs.VECTOR3F.fieldOf("scale").forGetter(p -> p.color)).apply(i, c -> new SparkParticleData(new Vector3f(c)))
     );
 
     private static final StreamCodec<RegistryFriendlyByteBuf, SparkParticleData> STREAM_CODEC = StreamCodec.composite(
         ByteBufCodecs.VECTOR3F, p -> p.color,
-        SparkParticleData::new
+        c -> new SparkParticleData(new Vector3f(c))
     );
 
 	public SparkParticleData(float r, float g, float b) { this(new Vector3f(r, g, b)); }
@@ -35,12 +32,6 @@ public record SparkParticleData(Vector3f color) implements ParticleOptions, ICus
 
     @Override public StreamCodec<? super RegistryFriendlyByteBuf, SparkParticleData> getStreamCodec() { return STREAM_CODEC; }
 
-    @OnlyIn(Dist.CLIENT)
-	@Override
-	public ParticleProvider<SparkParticleData> getFactory() {
-		return new SparkParticle.Provider();
-	}
-
-	@Override public ParticleType<?> getType() { return CBCParticleTypes.SPARK.get(); }
+@Override public ParticleType<?> getType() { return CBCParticleTypes.SPARK.get(); }
 
 }

@@ -92,7 +92,7 @@ public class AutocannonBarrelBlock extends AutocannonBaseBlock implements IBE<Au
 	@Override
 	public InteractionResult onWrenched(BlockState state, UseOnContext context) {
 		Level level = context.getLevel();
-		if (level.isClientSide) return InteractionResult.SUCCESS;
+		if (level.isClientSide()) return InteractionResult.SUCCESS;
 		BlockPos pos = context.getClickedPos();
 		AutocannonBlockEntity autocannon = this.getBlockEntity(level, pos);
 		Direction facing = this.getFacing(state);

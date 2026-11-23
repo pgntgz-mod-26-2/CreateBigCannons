@@ -5,8 +5,7 @@ import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import com.simibubi.create.foundation.particle.ICustomParticleData;
 
-import net.createmod.catnip.codecs.stream.CatnipStreamCodecs;
-import net.minecraft.client.particle.ParticleProvider;
+import net.createmod.catnip.api.data.codec.stream.CatnipStreamCodecs;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleType;
 import net.minecraft.network.RegistryFriendlyByteBuf;
@@ -14,8 +13,6 @@ import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
 import rbasamoyai.createbigcannons.index.CBCParticleTypes;
 
 public record DebrisMatterParticleData(boolean deflect, boolean forceDisplay, BlockState blockState) implements ParticleOptions,
@@ -45,12 +42,6 @@ public record DebrisMatterParticleData(boolean deflect, boolean forceDisplay, Bl
         return STREAM_CODEC;
     }
 
-    @OnlyIn(Dist.CLIENT)
-	@Override
-	public ParticleProvider<DebrisMatterParticleData> getFactory() {
-		return new DebrisMatterParticle.Provider();
-	}
-
-	@Override public ParticleType<?> getType() { return CBCParticleTypes.DEBRIS_MATTER.get(); }
+@Override public ParticleType<?> getType() { return CBCParticleTypes.DEBRIS_MATTER.get(); }
 
 }

@@ -17,11 +17,13 @@ public class ProjectileBlockItem extends BlockItem {
 	}
 
 	@Override
-	public void appendHoverText(ItemStack stack, TooltipContext ctx, List<Component> tooltip, TooltipFlag flag) {
-		super.appendHoverText(stack, ctx, tooltip, flag);
+	public void appendHoverText(ItemStack stack, TooltipContext ctx, net.minecraft.world.item.component.TooltipDisplay display, java.util.function.Consumer<Component> tooltipAdder, TooltipFlag flag) {
+		super.appendHoverText(stack, ctx, display, tooltipAdder, flag);
+		java.util.List<Component> tooltip = new java.util.ArrayList<>();
         ItemContainerContents items = stack.getOrDefault(CBCDataComponents.TRACER, ItemContainerContents.EMPTY);
 		ItemStack tracer = items.copyOne();
 		if (!tracer.isEmpty())
 			tooltip.add(Component.translatable("tooltip.createbigcannons.tracer"));
+		tooltip.forEach(tooltipAdder);
 	}
 }

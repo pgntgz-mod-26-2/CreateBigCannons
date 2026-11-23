@@ -4,24 +4,20 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.simibubi.create.foundation.blockEntity.renderer.SafeBlockEntityRenderer;
 
-import net.createmod.catnip.animation.LerpedFloat;
-import net.createmod.catnip.render.CachedBuffers;
+import net.createmod.catnip.api.animation.LerpedFloat;
 import net.minecraft.client.renderer.LevelRenderer;
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
+import net.createmod.catnip.impl.client.render.MultiBufferSource;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.Sheets;
-import net.minecraft.client.renderer.block.BlockRenderDispatcher;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.block.state.BlockState;
 import rbasamoyai.createbigcannons.index.CBCBlockPartials;
+import rbasamoyai.createbigcannons.utils.CBCCachedBuffers;
 
 public abstract class AbstractCannonCastBlockEntityRenderer extends SafeBlockEntityRenderer<AbstractCannonCastBlockEntity> {
 
-	protected final BlockRenderDispatcher dispatcher;
-
 	protected AbstractCannonCastBlockEntityRenderer(BlockEntityRendererProvider.Context context) {
-		this.dispatcher = context.getBlockRenderDispatcher();
 	}
 
 	@Override
@@ -33,9 +29,9 @@ public abstract class AbstractCannonCastBlockEntityRenderer extends SafeBlockEnt
 
 		CannonCastShape shape = te.getRenderedSize();
 		if (shape != null) {
-			CachedBuffers.partial(CBCBlockPartials.cannonCastFor(shape), state)
+			CBCCachedBuffers.partial(CBCBlockPartials.cannonCastFor(shape), state)
 				.light(light)
-				.renderInto(ms, buffer.getBuffer(RenderType.solid()));
+				.renderInto(ms, buffer.getBuffer(RenderTypes.solidMovingBlock()));
 		}
 
 		if (te.isController()) {
@@ -61,7 +57,10 @@ public abstract class AbstractCannonCastBlockEntityRenderer extends SafeBlockEnt
 			if (castProgressLerped != null) {
 				float alpha = castProgressLerped.getValue(partialTicks);
 				for (int l = 0; l < te.resultPreview.size(); ++l) {
-					int light1 = te.hasLevel() ? LevelRenderer.getLightColor(te.getLevel(), base.above(l)) : light;
+					BlockPos previewPos = base.above(l);
+					int light1 = te.hasLevel() ? net.minecraft.util.LightCoordsUtil.pack(
+						te.getLevel().getBrightness(net.minecraft.world.level.LightLayer.BLOCK, previewPos),
+						te.getLevel().getBrightness(net.minecraft.world.level.LightLayer.SKY, previewPos)) : light;
 					ms.pushPose();
 					ms.translate(0, l, 0);
 					this.renderPreview(ms, alpha, buffer.getBuffer(Sheets.translucentItemSheet()), te.resultPreview.get(l), light1, base.above(l));

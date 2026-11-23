@@ -17,7 +17,7 @@ import mezz.jei.api.neoforge.NeoForgeTypes;
 import mezz.jei.api.recipe.IFocusGroup;
 import mezz.jei.api.recipe.RecipeIngredientRole;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.fluids.FluidStack;
@@ -36,7 +36,7 @@ public class CannonCastingCategory extends CBCBlockRecipeCategory<CannonCastingR
     }
 
     @Override
-    public void draw(CannonCastingRecipe recipe, IRecipeSlotsView recipeSlotsView, GuiGraphics graphics, double mouseX, double mouseY) {
+    public void draw(CannonCastingRecipe recipe, IRecipeSlotsView recipeSlotsView, GuiGraphicsExtractor graphics, double mouseX, double mouseY) {
         CBCGuiTextures.CANNON_CAST_SHADOW.render(graphics, 40, 45);
         this.cannonCast.withShape(recipe.shape()).draw(graphics, this.getBackground().getWidth() / 2 - 15, 55);
         CBCGuiTextures.CASTING_ARROW.render(graphics, 21, 47);

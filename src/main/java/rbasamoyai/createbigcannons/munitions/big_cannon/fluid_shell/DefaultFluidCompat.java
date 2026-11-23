@@ -65,8 +65,8 @@ public class DefaultFluidCompat {
 		if (entity.fireImmune())
 			return;
 		entity.igniteForSeconds(10);
-		if (entity.hurt(context.level().damageSources().onFire(), 4.0F))
-			entity.playSound(SoundEvents.GENERIC_BURN, 0.4F, 2.0F + entity.level().random.nextFloat() * 0.4F);
+		if (context.level() instanceof net.minecraft.server.level.ServerLevel slevel && entity.hurtServer(slevel, context.level().damageSources().onFire(), 4.0F))
+			entity.playSound(SoundEvents.GENERIC_BURN, 0.4F, 2.0F + entity.level().getRandom().nextFloat() * 0.4F);
 	}
 
 	public static void potionHitEntity(OnHitEntity.Context context) {
@@ -79,17 +79,17 @@ public class DefaultFluidCompat {
 	}
 
 	public static void waterHitBlock(OnHitBlock.Context context) {
-		if (!context.level().isClientSide)
+		if (!context.level().isClientSide())
 			douseFire(context.result().getBlockPos().relative(context.result().getDirection()), context.burst(), context.level());
 	}
 
 	public static void lavaHitBlock(OnHitBlock.Context context) {
-		if (!context.level().isClientSide)
+		if (!context.level().isClientSide())
 			spawnFire(context.result().getBlockPos().relative(context.result().getDirection()), context.burst(), context.level());
 	}
 
 	public static void potionHitBlock(OnHitBlock.Context context) {
-		if (!context.level().isClientSide)
+		if (!context.level().isClientSide())
 			spawnGasCloud(context.result().getBlockPos().relative(context.result().getDirection()), context.burst(), context.level());
 	}
 
@@ -98,9 +98,9 @@ public class DefaultFluidCompat {
 		double x = context.x();
 		double y = context.y();
 		double z = context.z();
-		CBCSoundEvents.WATER_FLUID_RELEASE.playAt(level, x, y, z, 2.5f, 0.15f + level.random.nextFloat() * 0.3f, false);
-		CBCSoundEvents.FLUID_SHELL_EXPLOSION.playAt(level, x, y, z, 3, 0.9f + level.random.nextFloat() * 0.1f, false);
-		level.addParticle(FluidCloudParticleData.instance(), true, x, y, z, 0, 0, 0);
+		CBCSoundEvents.WATER_FLUID_RELEASE.playAt(level, x, y, z, 2.5f, 0.15f + level.getRandom().nextFloat() * 0.3f, false);
+		CBCSoundEvents.FLUID_SHELL_EXPLOSION.playAt(level, x, y, z, 3, 0.9f + level.getRandom().nextFloat() * 0.1f, false);
+		level.addParticle(FluidCloudParticleData.instance(), true, false, x, y, z, 0, 0, 0);
 	}
 
 	public static void lavaFluidShellExplode(OnFluidShellExplode.Context context) {
@@ -108,9 +108,9 @@ public class DefaultFluidCompat {
 		double x = context.x();
 		double y = context.y();
 		double z = context.z();
-		CBCSoundEvents.LAVA_FLUID_RELEASE.playAt(level, x, y, z, 2.25f, 1.0f + level.random.nextFloat() * 0.1f, false);
-		CBCSoundEvents.FLUID_SHELL_EXPLOSION.playAt(level, x, y, z, 3, 0.9f + level.random.nextFloat() * 0.1f, false);
-		level.addParticle(FluidCloudParticleData.instance(), true, x, y, z, 0, 0, 0);
+		CBCSoundEvents.LAVA_FLUID_RELEASE.playAt(level, x, y, z, 2.25f, 1.0f + level.getRandom().nextFloat() * 0.1f, false);
+		CBCSoundEvents.FLUID_SHELL_EXPLOSION.playAt(level, x, y, z, 3, 0.9f + level.getRandom().nextFloat() * 0.1f, false);
+		level.addParticle(FluidCloudParticleData.instance(), true, false, x, y, z, 0, 0, 0);
 	}
 
 	public static void potionFluidShellExplode(OnFluidShellExplode.Context context) {
@@ -118,9 +118,9 @@ public class DefaultFluidCompat {
 		double x = context.x();
 		double y = context.y();
 		double z = context.z();
-		CBCSoundEvents.POTION_FLUID_RELEASE.playAt(level, x, y, z, 3, 0.9f + level.random.nextFloat() * 0.1f, false);
-		CBCSoundEvents.FLUID_SHELL_EXPLOSION.playAt(level, x, y, z, 3, 0.9f + level.random.nextFloat() * 0.1f, false);
-		level.addParticle(FluidCloudParticleData.instance(), true, x, y, z, 0, 0, 0);
+		CBCSoundEvents.POTION_FLUID_RELEASE.playAt(level, x, y, z, 3, 0.9f + level.getRandom().nextFloat() * 0.1f, false);
+		CBCSoundEvents.FLUID_SHELL_EXPLOSION.playAt(level, x, y, z, 3, 0.9f + level.getRandom().nextFloat() * 0.1f, false);
+		level.addParticle(FluidCloudParticleData.instance(), true, false, x, y, z, 0, 0, 0);
 	}
 
 	public static void douseFire(BlockPos root, FluidBlobBurst blob, Level level) {
@@ -171,7 +171,7 @@ public class DefaultFluidCompat {
 	public static void spawnGasCloud(BlockPos pos, FluidBlobBurst blob, Level level) {
 		PatchedDataComponentMap components = blob.getFluidStack().components();
 
-		GasCloudEntity gasCloud = CBCEntityTypes.GAS_CLOUD.create(level);
+		GasCloudEntity gasCloud = CBCEntityTypes.GAS_CLOUD.get().create(level, net.minecraft.world.entity.EntitySpawnReason.TRIGGERED);
 		gasCloud.setPos(Vec3.atCenterOf(pos));
 		gasCloud.setWaitTime(10);
 		gasCloud.setSize(blob.getBlobSize());

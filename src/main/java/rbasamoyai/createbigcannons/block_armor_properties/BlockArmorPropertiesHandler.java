@@ -22,7 +22,7 @@ import net.minecraft.network.PacketListener;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.packs.resources.ResourceManager;
@@ -54,33 +54,31 @@ public class BlockArmorPropertiesHandler {
         @Override public List<BlockState> containedBlockStates(Level level, BlockState state, BlockPos pos, boolean recurse) { return Lists.newArrayList(state); }
     };
 
-	public static class BlockReloadListener extends SimpleJsonResourceReloadListener {
-		private static final Gson GSON = new Gson();
+	public static class BlockReloadListener extends SimpleJsonResourceReloadListener<JsonElement> {
 		public static final BlockReloadListener INSTANCE = new BlockReloadListener();
 
-		public BlockReloadListener() { super(GSON, "block_armor"); }
+		public BlockReloadListener() { super(net.minecraft.util.ExtraCodecs.JSON, net.minecraft.resources.FileToIdConverter.json("block_armor")); }
 
 		@Override
-		protected void apply(Map<ResourceLocation, JsonElement> map, ResourceManager manager, ProfilerFiller profiler) {
+		protected void apply(Map<Identifier, JsonElement> map, ResourceManager manager, ProfilerFiller profiler) {
 			cleanUp();
 
 			Set<Block> missingSerializers = new ReferenceOpenHashSet<>(CUSTOM_SERIALIZERS.keySet());
             ResourceKey<Registry<Block>> regKey = CBCRegistryUtils.getBlockRegistryKey();
-            HolderLookup.RegistryLookup<Block> reg = this.getRegistryLookup().lookupOrThrow(regKey);
 
-			for (Map.Entry<ResourceLocation, JsonElement> entry : map.entrySet()) {
+			for (Map.Entry<Identifier, JsonElement> entry : map.entrySet()) {
 				JsonElement el = entry.getValue();
 				if (!el.isJsonObject()) continue;
 				try {
-					ResourceLocation loc = entry.getKey();
+					Identifier loc = entry.getKey();
 					if (loc.getPath().startsWith("tags/")) {
-						ResourceLocation pruned = CBCUtils.location(loc.getNamespace(), loc.getPath().substring(5));
+						Identifier pruned = CBCUtils.location(loc.getNamespace(), loc.getPath().substring(5));
 						TagKey<Block> tag = TagKey.create(regKey, pruned);
 						TAGS_TO_EVALUATE.put(tag, SimpleBlockArmorProperties.fromJson(el.getAsJsonObject()));
 					} else {
-						Block block = reg.get(ResourceKey.create(regKey, loc)).orElseThrow(() -> {
+						Block block = CBCRegistryUtils.getOptionalBlock(loc).orElseThrow(() -> {
 							return new JsonSyntaxException("Unknown block '" + loc + "'");
-						}).value();
+						});
 						if (CUSTOM_SERIALIZERS.containsKey(block)) {
 							BLOCK_MAP.put(block, CUSTOM_SERIALIZERS.get(block).loadBlockArmorPropertiesFromJson(block, el.getAsJsonObject()));
 							missingSerializers.remove(block);
@@ -142,12 +140,12 @@ public class BlockArmorPropertiesHandler {
 	public static void writeBuf(RegistryFriendlyByteBuf buf, ClientboundSyncBlockArmorPropertiesPacket packet) {
 		buf.writeVarInt(packet.tagProperties.size());
 		for (Map.Entry<Block, SimpleBlockArmorProperties> entry : packet.tagProperties.entrySet()) {
-			buf.writeResourceLocation(CBCRegistryUtils.getBlockLocation(entry.getKey()));
+			buf.writeIdentifier(CBCRegistryUtils.getBlockLocation(entry.getKey()));
 			entry.getValue().toNetwork(buf);
 		}
 		buf.writeVarInt(packet.blockProperties.size());
 		for (Map.Entry<Block, BlockArmorPropertiesProvider> entry : packet.blockProperties.entrySet()) {
-			buf.writeResourceLocation(CBCRegistryUtils.getBlockLocation(entry.getKey()));
+			buf.writeIdentifier(CBCRegistryUtils.getBlockLocation(entry.getKey()));
 			toNetworkCasted(entry.getKey(), entry.getValue(), buf);
 		}
 	}
@@ -169,14 +167,14 @@ public class BlockArmorPropertiesHandler {
 		Map<Block, SimpleBlockArmorProperties> tagMap = new Reference2ObjectOpenHashMap<>();
 		int tagSz = buf.readVarInt();
 		for (int i = 0; i < tagSz; ++i) {
-			Block block = CBCRegistryUtils.getBlock(buf.readResourceLocation());
+			Block block = CBCRegistryUtils.getBlock(buf.readIdentifier());
 			SimpleBlockArmorProperties properties = SimpleBlockArmorProperties.fromNetwork(buf);
 			tagMap.put(block, properties);
 		}
 		Map<Block, BlockArmorPropertiesProvider> blockMap = new Reference2ObjectOpenHashMap<>();
 		int blockSz = buf.readVarInt();
 		for (int i = 0; i < blockSz; ++i) {
-			Block block = CBCRegistryUtils.getBlock(buf.readResourceLocation());
+			Block block = CBCRegistryUtils.getBlock(buf.readIdentifier());
 			BlockArmorPropertiesSerializer<?> ser = CUSTOM_SERIALIZERS.get(block);
 			blockMap.put(block, ser == null ? VariantBlockArmorProperties.fromNetwork(buf) : ser.fromNetwork(buf));
 		}

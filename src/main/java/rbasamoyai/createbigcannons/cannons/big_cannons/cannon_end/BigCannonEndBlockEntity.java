@@ -5,7 +5,7 @@ import java.util.List;
 import com.simibubi.create.foundation.blockEntity.SmartBlockEntity;
 import com.simibubi.create.foundation.blockEntity.behaviour.BlockEntityBehaviour;
 
-import net.createmod.catnip.data.Iterate;
+import net.createmod.catnip.api.data.Iterate;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
@@ -57,14 +57,14 @@ public class BigCannonEndBlockEntity extends SmartBlockEntity implements IBigCan
 		Direction dir = state.getValue(BlockStateProperties.FACING);
 		DrillBoringBlockRecipe recipe = AbstractCannonDrillBlockEntity.getBlockRecipe(state, dir);
 		if (recipe == null) return InteractionResult.PASS;
-		if (!this.getLevel().isClientSide) {
+		if (!this.getLevel().isClientSide()) {
 			CompoundTag loadTag = this.saveWithFullMetadata(this.getLevel().registryAccess());
 			BlockState boredState = recipe.getResultState(state);
 			BigCannonMaterial material = ((BigCannonBlock) state.getBlock()).getCannonMaterialInLevel(this.level, state, this.worldPosition);
 			this.setRemoved();
 			this.getLevel().setBlock(this.worldPosition, boredState, 11);
 			BlockEntity newBE = this.getLevel().getBlockEntity(this.worldPosition);
-			if (newBE != null) newBE.loadWithComponents(loadTag, this.getLevel().registryAccess());
+			if (newBE != null) newBE.loadWithComponents(net.minecraft.world.level.storage.TagValueInput.create(net.minecraft.util.ProblemReporter.DISCARDING, this.getLevel().registryAccess(), loadTag));
 
 			for (Direction dir1 : Iterate.directions) {
 				if (!this.cannonBehavior.isConnectedTo(dir1)) continue;
@@ -87,7 +87,7 @@ public class BigCannonEndBlockEntity extends SmartBlockEntity implements IBigCan
 			}
 			this.level.playSound(null, this.worldPosition, SoundEvents.UI_STONECUTTER_TAKE_RESULT, SoundSource.BLOCKS, 1.0f, 1.0f);
 		}
-		return InteractionResult.sidedSuccess(this.getLevel().isClientSide);
+		return InteractionResult.SUCCESS;
 	}
 
 }

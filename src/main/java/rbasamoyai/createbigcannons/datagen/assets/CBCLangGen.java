@@ -14,7 +14,7 @@ import com.tterrag.registrate.util.entry.BlockEntry;
 import com.tterrag.registrate.util.entry.ItemEntry;
 import com.tterrag.registrate.util.entry.ItemProviderEntry;
 
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.Item;
 import rbasamoyai.createbigcannons.CBCTags;
@@ -281,6 +281,7 @@ public class CBCLangGen {
 		REGISTRATE.addLang("block", CreateBigCannons.resource("shell"), "tooltip.fuze.none", "(none)");
 
 		REGISTRATE.addLang("key", CreateBigCannons.resource("category"), "Create Big Cannons");
+		REGISTRATE.addRawLang("key.category." + CreateBigCannons.MOD_ID + ".category", "Create Big Cannons");
 		REGISTRATE.addLang("key", CreateBigCannons.resource("pitch_mode"), "Change Carriage Mode");
 		REGISTRATE.addLang("key", CreateBigCannons.resource("fire_controlled_cannon"), "Fire Controlled Cannon");
 
@@ -305,7 +306,7 @@ public class CBCLangGen {
 		REGISTRATE.addLang("block", CreateBigCannons.resource("propellant"), "tooltip.damp", "Damp");
 
 		for (Iterator<CannonCastShape> iter = CBCRegistries.cannonCastShapes().iterator(); iter.hasNext(); ) {
-			ResourceLocation loc = CBCRegistries.cannonCastShapes().getKey(iter.next());
+			Identifier loc = CBCRegistries.cannonCastShapes().getKey(iter.next());
 			if (!loc.getNamespace().equals(CreateBigCannons.MOD_ID)) continue;
 			REGISTRATE.addLang("cast_shape", loc, RegistrateLangProvider.toEnglishName(loc.getPath()));
 		}
@@ -388,8 +389,8 @@ public class CBCLangGen {
 	}
 
 	private static void createEMITagTranslation(TagKey<?> tag, String enUS) {
-		ResourceLocation loc = tag.location();
-		//REGISTRATE.addRawLang("tag." + tag.registry().location().getPath() + "." + loc.getNamespace() + "." + loc.getPath().replace('/', '.'), enUS);
+		Identifier loc = tag.location();
+		REGISTRATE.addRawLang("tag." + tag.registry().identifier().getPath() + "." + loc.getNamespace() + "." + loc.getPath().replace('/', '.'), enUS);
 		REGISTRATE.addRawLang("tag." + loc.getNamespace() + "." + loc.getPath().replace('/', '.'), enUS);
 	}
 
@@ -412,7 +413,7 @@ public class CBCLangGen {
 	}
 
 	private static class TooltipBuilder {
-		private final ResourceLocation loc;
+		private final Identifier loc;
 		private final String type;
 		private int cbCount = 1;
 		private int caCount = 1;

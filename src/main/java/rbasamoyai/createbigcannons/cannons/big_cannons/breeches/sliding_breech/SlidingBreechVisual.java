@@ -4,13 +4,13 @@ import org.joml.Vector3f;
 
 import com.simibubi.create.content.kinetics.base.ShaftVisual;
 
-import dev.engine_room.flywheel.api.visual.DynamicVisual;
-import dev.engine_room.flywheel.api.visualization.VisualizationContext;
-import dev.engine_room.flywheel.lib.instance.InstanceTypes;
-import dev.engine_room.flywheel.lib.instance.OrientedInstance;
-import dev.engine_room.flywheel.lib.model.Models;
-import dev.engine_room.flywheel.lib.visual.SimpleDynamicVisual;
-import net.createmod.catnip.animation.AnimationTickHolder;
+import dev.engine_room.create_flywheel.api.visual.DynamicVisual;
+import dev.engine_room.create_flywheel.api.visualization.VisualizationContext;
+import dev.engine_room.create_flywheel.lib.instance.InstanceTypes;
+import dev.engine_room.create_flywheel.lib.instance.OrientedInstance;
+import dev.engine_room.create_flywheel.lib.model.Models;
+import dev.engine_room.create_flywheel.lib.visual.SimpleDynamicVisual;
+import net.createmod.catnip.api.client.animation.AnimationTickHolder;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import rbasamoyai.createbigcannons.CBCClientCommon;

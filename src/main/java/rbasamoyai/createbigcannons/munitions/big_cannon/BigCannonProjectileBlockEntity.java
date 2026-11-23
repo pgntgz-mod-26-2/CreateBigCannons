@@ -11,6 +11,7 @@ import com.simibubi.create.foundation.utility.CreateLang;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
+import net.minecraft.core.component.DataComponentGetter;
 import net.minecraft.core.component.DataComponentMap;
 import net.minecraft.core.component.PatchedDataComponentMap;
 import net.minecraft.nbt.CompoundTag;
@@ -36,18 +37,18 @@ public class BigCannonProjectileBlockEntity extends SyncedBlockEntity implements
     @Override
     protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.saveAdditional(tag, registries);
-        tag.put("Tracer", this.getTracer().saveOptional(registries));
+        tag.put("Tracer", ItemStack.OPTIONAL_CODEC.encodeStart(registries.createSerializationContext(net.minecraft.nbt.NbtOps.INSTANCE), this.getTracer()).getOrThrow());
     }
 
     @Override
     protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.loadAdditional(tag, registries);
-        this.setTracer(ItemStack.parseOptional(registries, tag.getCompound("Tracer")));
+        this.setTracer(tag.getCompound("Tracer").flatMap(t -> ItemStack.OPTIONAL_CODEC.parse(registries.createSerializationContext(net.minecraft.nbt.NbtOps.INSTANCE), t).result()).orElse(ItemStack.EMPTY));
     }
 
     @Override
     public void writeSafe(CompoundTag tag, HolderLookup.Provider registries) {
-        tag.put("Tracer", this.getTracer().saveOptional(registries));
+        tag.put("Tracer", ItemStack.OPTIONAL_CODEC.encodeStart(registries.createSerializationContext(net.minecraft.nbt.NbtOps.INSTANCE), this.getTracer()).getOrThrow());
     }
 
     protected void writeSafeComponents(PatchedDataComponentMap safeComponents) {
@@ -83,7 +84,7 @@ public class BigCannonProjectileBlockEntity extends SyncedBlockEntity implements
     public void setTracer(ItemStack itemStack) { this.tracer = itemStack == null ? ItemStack.EMPTY : itemStack.copy(); }
 
     @Override
-    protected void applyImplicitComponents(DataComponentInput componentInput) {
+    protected void applyImplicitComponents(DataComponentGetter componentInput) {
         this.tracer = componentInput.getOrDefault(CBCDataComponents.TRACER, ItemContainerContents.EMPTY).copyOne();
     }
 

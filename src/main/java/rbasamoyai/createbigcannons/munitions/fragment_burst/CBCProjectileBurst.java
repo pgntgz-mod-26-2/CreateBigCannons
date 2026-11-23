@@ -42,8 +42,8 @@ public abstract class CBCProjectileBurst extends ProjectileBurst {
 		super.tick();
 		if (this.level() instanceof ServerLevel slevel) {
 			if (!this.isRemoved() && CBCConfigs.server().munitions.projectilesCanChunkload.get()) {
-                ChunkPos cpos1 = new ChunkPos(CBCCompatTransformers.transformBlockPos(slevel, this.blockPosition()));
-				RitchiesProjectileLib.queueForceLoad(slevel, cpos1.x, cpos1.z);
+                ChunkPos cpos1 = ChunkPos.containing(CBCCompatTransformers.transformBlockPos(slevel, this.blockPosition()));
+				RitchiesProjectileLib.queueForceLoad(slevel, cpos1.x(), cpos1.z());
 			}
 		}
 	}
@@ -69,7 +69,7 @@ public abstract class CBCProjectileBurst extends ProjectileBurst {
 
 	public static <T extends ProjectileBurst> T spawnConeBurst(Level level, EntityType<T> type, Vec3 position,
 															   Vec3 initialVelocity, int count, double spread) {
-		T burst = type.create(level);
+		T burst = type.create(level, net.minecraft.world.entity.EntitySpawnReason.TRIGGERED);
 		burst.setPos(position);
 
 		Vec3 forward = initialVelocity.normalize();

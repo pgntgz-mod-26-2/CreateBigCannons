@@ -18,7 +18,7 @@ public class BigCartridgeFillingRecipe extends CustomRecipe {
 
 	public BigCartridgeFillingRecipe() { this(CraftingBookCategory.MISC); }
 
-    public BigCartridgeFillingRecipe(CraftingBookCategory cat) { super(cat); }
+    public BigCartridgeFillingRecipe(CraftingBookCategory cat) { super(); }
 
 	@Override
 	public boolean matches(CraftingInput input, Level level) {
@@ -41,7 +41,7 @@ public class BigCartridgeFillingRecipe extends CustomRecipe {
 	}
 
 	@Override
-	public ItemStack assemble(CraftingInput input , HolderLookup.Provider access) {
+	public ItemStack assemble(CraftingInput input) {
 		ItemStack cartridge = ItemStack.EMPTY;
 		BigCartridgeBlockItem cartridgeItem = null;
 		int powderCount = 0;
@@ -105,8 +105,9 @@ public class BigCartridgeFillingRecipe extends CustomRecipe {
 		return result;
 	}
 
-	@Override public boolean canCraftInDimensions(int width, int height) { return width * height > 1; }
+	public boolean canCraftInDimensions(int width, int height) { return width * height > 1; }
 
-	@Override public RecipeSerializer<?> getSerializer() { return CBCRecipeTypes.BIG_CARTRIDGE_FILLING.getSerializer(); }
+	@SuppressWarnings("unchecked")
+	@Override public RecipeSerializer<BigCartridgeFillingRecipe> getSerializer() { return (RecipeSerializer<BigCartridgeFillingRecipe>) CBCRecipeTypes.BIG_CARTRIDGE_FILLING.getSerializer(); }
 
 }

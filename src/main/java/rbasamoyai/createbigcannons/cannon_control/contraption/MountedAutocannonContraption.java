@@ -23,7 +23,7 @@ import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.NbtUtils;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
@@ -40,7 +40,9 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate.StructureBlockInfo;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.items.IItemHandler;
+import net.neoforged.neoforge.transfer.ResourceHandler;
+import net.neoforged.neoforge.transfer.item.ItemResource;
+import net.neoforged.neoforge.transfer.transaction.Transaction;
 import rbasamoyai.createbigcannons.CBCCompatTransformers;
 import rbasamoyai.createbigcannons.CreateBigCannons;
 import rbasamoyai.createbigcannons.cannon_control.ControlPitchContraption;
@@ -386,7 +388,7 @@ public class MountedAutocannonContraption extends AbstractMountedCannonContrapti
 		for (ServerPlayer player : level.players()) {
 			if (entity.getControllingPassenger() == player) continue;
             particleVel = CBCCompatTransformers.transformLocationNormal(level, this.entity.blockPosition(), particleVel);
-			level.sendParticles(player, new AutocannonPlumeParticleData(1f), true, particlePos.x, particlePos.y, particlePos.z, 0, particleVel.x, particleVel.y, particleVel.z, 1.0f);
+			level.sendParticles(player, new AutocannonPlumeParticleData(1f), true, false, particlePos.x, particlePos.y, particlePos.z, 0, particleVel.x, particleVel.y, particleVel.z, 1.0f);
 		}
 
 		if (round.getType() == AutocannonAmmoType.MACHINE_GUN) {
@@ -398,8 +400,8 @@ public class MountedAutocannonContraption extends AbstractMountedCannonContrapti
 		}
 
 		if (projectile != null && CBCConfigs.server().munitions.projectilesCanChunkload.get()) {
-            ChunkPos cpos1 = new ChunkPos(CBCCompatTransformers.transformBlockPos(level, BlockPos.containing(projectile.position())));
-			RitchiesProjectileLib.queueForceLoad(level, cpos1.x, cpos1.z);
+            ChunkPos cpos1 = ChunkPos.containing(CBCCompatTransformers.transformBlockPos(level, BlockPos.containing(projectile.position())));
+			RitchiesProjectileLib.queueForceLoad(level, cpos1.x(), cpos1.z());
 		}
 	}
 
@@ -429,11 +431,11 @@ public class MountedAutocannonContraption extends AbstractMountedCannonContrapti
 			Direction dir = entity.getInitialOrientation();
             if (dir.getAxis().isHorizontal()) {
                 boolean flag = (dir.getAxisDirection() == Direction.AxisDirection.POSITIVE) == (dir.getAxis() == Direction.Axis.X);
-                entity.pitch = flag ? -controller.xRotO : controller.xRotO;
-                entity.yaw = Mth.wrapDegrees(controller.yRotO);
+                entity.pitch = flag ? -controller.getXRot() : controller.getXRot();
+                entity.yaw = Mth.wrapDegrees(controller.getYRot());
             } else {
-                entity.pitch = -controller.xRotO;
-                entity.yaw = Mth.wrapDegrees(controller.yRotO + 180);
+                entity.pitch = -controller.getXRot();
+                entity.yaw = Mth.wrapDegrees(controller.getYRot() + 180);
             }
             controller.setYBodyRot(controller.getYRot());
 			if (CBCEntityTypes.CANNON_CARRIAGE.is(entity.getVehicle())) {
@@ -447,15 +449,15 @@ public class MountedAutocannonContraption extends AbstractMountedCannonContrapti
 		if (CBCEntityTypes.CANNON_CARRIAGE.is(entity.getVehicle())) {
 			controller = entity.getVehicle().getControllingPassenger();
 		}
-		if (!level.isClientSide && controller instanceof Player player) {
+		if (!level.isClientSide() && controller instanceof Player player) {
 			String key = "";
 			ControlPitchContraption controllerBlock = entity.getController();
 			if (controllerBlock != null) {
-				ResourceLocation loc = controllerBlock.getTypeId();
+				Identifier loc = controllerBlock.getTypeId();
 				if (loc != null) key = "." + loc.getNamespace() + "." + loc.getPath();
 			}
-			player.displayClientMessage(Component.translatable("block." + CreateBigCannons.MOD_ID + ".cannon_carriage.hotbar.fireRate" + key,
-				this.getReferencedFireRate()), true);
+			player.sendOverlayMessage(Component.translatable("block." + CreateBigCannons.MOD_ID + ".cannon_carriage.hotbar.fireRate" + key,
+				this.getReferencedFireRate()));
 		}
 
 		if (level instanceof ServerLevel slevel && this.canBeFiredOnController(entity.getController()))
@@ -529,11 +531,11 @@ public class MountedAutocannonContraption extends AbstractMountedCannonContrapti
 	public CompoundTag writeNBT(HolderLookup.Provider registries, boolean spawnPacket) {
 		CompoundTag tag = super.writeNBT(registries, spawnPacket);
 		tag.putString("AutocannonMaterial", this.cannonMaterial == null ? CBCAutocannonMaterials.CAST_IRON.name().toString() : this.cannonMaterial.name().toString());
-		if (this.startPos != null) tag.put("StartPos", NbtUtils.writeBlockPos(this.startPos));
+		if (this.startPos != null) tag.store("StartPos", BlockPos.CODEC, this.startPos);
 		if (!this.recoilSpringPositions.isEmpty()) {
 			ListTag positionsTag = new ListTag();
 			for (BlockPos pos : this.recoilSpringPositions)
-				positionsTag.add(NbtUtils.writeBlockPos(pos));
+				positionsTag.add(new net.minecraft.nbt.IntArrayTag(new int[]{pos.getX(), pos.getY(), pos.getZ()}));
 			tag.put("RecoilSpringPositions", positionsTag);
 		}
 		tag.putBoolean("IsHandle", this.isHandle);
@@ -543,20 +545,20 @@ public class MountedAutocannonContraption extends AbstractMountedCannonContrapti
 	@Override
 	public void readNBT(Level level, CompoundTag tag, boolean clientData) {
 		super.readNBT(level, tag, clientData);
-		this.cannonMaterial = AutocannonMaterial.fromNameOrNull(CBCUtils.location(tag.getString("AutocannonMaterial")));
+		this.cannonMaterial = AutocannonMaterial.fromNameOrNull(CBCUtils.location(tag.getStringOr("AutocannonMaterial", "")));
 		if (this.cannonMaterial == null) this.cannonMaterial = CBCAutocannonMaterials.CAST_IRON;
-		this.startPos = tag.contains("StartPos") ? NbtUtils.readBlockPos(tag, "StartPos").get() : null;
+		this.startPos = tag.read("StartPos", BlockPos.CODEC).orElse(null);
 		this.recoilSpringPositions.clear();
 		if (tag.contains("RecoilSpringPositions")) {
-			ListTag positionTags = tag.getList("RecoilSpringPositions", Tag.TAG_INT_ARRAY);
+			ListTag positionTags = tag.getListOrEmpty("RecoilSpringPositions");
 			int sz = positionTags.size();
 			for (int i = 0; i < sz; ++i) {
-                int[] is = positionTags.getIntArray(i);
+                int[] is = positionTags.getIntArray(i).orElse(new int[0]);
                 if (is.length == 3)
                     this.recoilSpringPositions.add(new BlockPos(is[0], is[1], is[2]));
             }
 		}
-		this.isHandle = tag.getBoolean("IsHandle");
+		this.isHandle = tag.getBooleanOr("IsHandle", false);
 	}
 
 	@Override
@@ -566,21 +568,34 @@ public class MountedAutocannonContraption extends AbstractMountedCannonContrapti
 
     @Override
     public ItemStack insertItemIntoCannon(ItemStack stack, boolean simulate) {
-        if (this.getItemStorage() == null)
+        ResourceHandler<ItemResource> storage = this.getItemStorage();
+        if (storage == null || stack.isEmpty())
             return stack;
-        return this.getItemStorage().insertItem(1, stack, simulate);
+        try (Transaction tx = Transaction.openRoot()) {
+            int inserted = storage.insert(1, ItemResource.of(stack), stack.getCount(), tx);
+            if (!simulate) tx.commit();
+            return inserted >= stack.getCount() ? ItemStack.EMPTY : stack.copyWithCount(stack.getCount() - inserted);
+        }
     }
 
     @Override
     public ItemStack extractItemFromCannon(boolean simulate) {
-        if (this.getItemStorage() == null)
+        ResourceHandler<ItemResource> storage = this.getItemStorage();
+        if (storage == null)
             return ItemStack.EMPTY;
-        return this.getItemStorage().extractItem(0, 1, simulate);
+        ItemResource resource = storage.getResource(0);
+        if (resource.isEmpty())
+            return ItemStack.EMPTY;
+        try (Transaction tx = Transaction.openRoot()) {
+            int extracted = storage.extract(0, resource, 1, tx);
+            if (!simulate) tx.commit();
+            return extracted > 0 ? resource.toStack(extracted) : ItemStack.EMPTY;
+        }
     }
 
     @Nullable
     @Override
-    public IItemHandler getItemStorage() {
+    public ResourceHandler<ItemResource> getItemStorage() {
         return this.presentBlockEntities.get(this.startPos) instanceof AutocannonBreechBlockEntity breech ? breech.createItemHandler() : null;
     }
 

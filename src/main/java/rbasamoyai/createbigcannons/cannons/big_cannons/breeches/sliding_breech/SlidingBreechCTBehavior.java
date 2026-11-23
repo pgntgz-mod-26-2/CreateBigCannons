@@ -10,7 +10,7 @@ import com.simibubi.create.foundation.block.connected.ConnectedTextureBehaviour;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.world.level.BlockAndTintGetter;
+import net.minecraft.client.renderer.block.BlockAndTintGetter;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import rbasamoyai.createbigcannons.cannons.big_cannons.BigCannonBlock;
@@ -61,7 +61,7 @@ public class SlidingBreechCTBehavior extends ConnectedTextureBehaviour.Base {
 		if (axis != cBlock1.getFacing(other).getAxis()) return false;
 		if (pos.distManhattan(otherPos) != 1) return false;
 		BlockPos diff = otherPos.subtract(pos);
-		Direction dir1 = Direction.getNearest(diff.getX(), diff.getY(), diff.getZ());
+		Direction dir1 = Direction.getNearest(diff.getX(), diff.getY(), diff.getZ(), Direction.NORTH);
 		if (dir1.getAxis() != axis) return false;
 		CannonCastShape shape = cBlock.getCannonShape();
 		CannonCastShape shape1 = cBlock1.getCannonShape();

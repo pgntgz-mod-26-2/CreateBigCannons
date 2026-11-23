@@ -80,9 +80,9 @@ public class BigCannonBehavior extends CannonBehavior {
     @Override
 	public void read(CompoundTag nbt, HolderLookup.Provider registries, boolean clientPacket) {
 		super.read(nbt, registries, clientPacket);
-		BlockPos pos = BlockPos.of(nbt.getLong("Pos"));
-		BlockState state = NbtUtils.readBlockState(this.blockEntity.blockHolderGetter(), nbt.getCompound("State"));
-		CompoundTag tag = nbt.contains("Data") ? nbt.getCompound("Data") : null;
+		BlockPos pos = BlockPos.of(nbt.getLongOr("Pos", 0L));
+		BlockState state = NbtUtils.readBlockState(this.blockEntity.blockHolderGetter(), nbt.getCompoundOrEmpty("State"));
+		CompoundTag tag = nbt.getCompound("Data").orElse(null);
 		this.containedBlockInfo = Optional.of(new StructureBlockInfo(pos, state, tag));
 	}
 

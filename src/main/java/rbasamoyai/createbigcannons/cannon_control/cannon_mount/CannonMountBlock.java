@@ -23,15 +23,15 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition.Builder;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
-import net.minecraft.world.level.block.state.properties.DirectionProperty;
+import net.minecraft.world.level.block.state.properties.EnumProperty;
 import rbasamoyai.createbigcannons.index.CBCBlockEntities;
 
 public class CannonMountBlock extends KineticBlock implements IBE<CannonMountBlockEntity> {
 
-	public static final DirectionProperty HORIZONTAL_FACING = BlockStateProperties.HORIZONTAL_FACING;
+	public static final EnumProperty<Direction> HORIZONTAL_FACING = BlockStateProperties.HORIZONTAL_FACING;
 	public static final BooleanProperty ASSEMBLY_POWERED = BooleanProperty.create("assembly_powered");
 	public static final BooleanProperty FIRE_POWERED = BooleanProperty.create("fire_powered");
-	public static final DirectionProperty VERTICAL_DIRECTION = BlockStateProperties.VERTICAL_DIRECTION;
+	public static final EnumProperty<Direction> VERTICAL_DIRECTION = BlockStateProperties.VERTICAL_DIRECTION;
 
 	public CannonMountBlock(Properties properties) {
 		super(properties);
@@ -86,8 +86,8 @@ public class CannonMountBlock extends KineticBlock implements IBE<CannonMountBlo
 	}
 
 	@Override
-	public void neighborChanged(BlockState state, Level level, BlockPos pos, Block neighborBlock, BlockPos neighborPos, boolean isMoving) {
-		if (!level.isClientSide) {
+	public void neighborChanged(BlockState state, Level level, BlockPos pos, Block neighborBlock, net.minecraft.world.level.redstone.Orientation orientation, boolean isMoving) {
+		if (!level.isClientSide()) {
 			if (!level.getBlockTicks().willTickThisTick(pos, this)) {
 				level.scheduleTick(pos, this, 0);
 			}
@@ -140,7 +140,7 @@ public class CannonMountBlock extends KineticBlock implements IBE<CannonMountBlo
 	@Override
 	public InteractionResult onWrenched(BlockState state, UseOnContext context) {
 		InteractionResult resultType = super.onWrenched(state, context);
-		if (!context.getLevel().isClientSide && resultType.consumesAction()
+		if (!context.getLevel().isClientSide() && resultType.consumesAction()
 			&& context.getLevel().getBlockEntity(context.getClickedPos()) instanceof CannonMountBlockEntity mount) {
 			mount.disassemble();
 		}

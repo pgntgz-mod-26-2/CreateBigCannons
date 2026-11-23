@@ -12,7 +12,7 @@ import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.chat.Style;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.InteractionResultHolder;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.MenuProvider;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
@@ -40,7 +40,7 @@ public class DelayedImpactFuzeItem extends FuzeItem implements MenuProvider {
 	}
 
 	@Override
-	public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
+	public InteractionResult use(Level level, Player player, InteractionHand hand) {
 		if (player instanceof ServerPlayer && player.mayBuild()) {
 			ItemStack stack = player.getItemInHand(hand);
 			if (!stack.has(CBCDataComponents.FUZE_TIMER)) {
@@ -64,7 +64,7 @@ public class DelayedImpactFuzeItem extends FuzeItem implements MenuProvider {
 
 	@Override
 	public Component getDisplayName() {
-		return this.getDescription();
+		return net.minecraft.network.chat.Component.translatable(this.getDescriptionId());
 	}
 
 	@Override
@@ -80,8 +80,8 @@ public class DelayedImpactFuzeItem extends FuzeItem implements MenuProvider {
         boolean baseFuze = state.getBlock() instanceof FuzedProjectileBlock<?, ?> fuzedBlock && fuzedBlock.isBaseFuze();
         Direction shellFacing = state.getValue(FuzedProjectileBlock.FACING);
         Direction hitFace = baseFuze ? shellFacing.getOpposite() : shellFacing;
-        Vec3 hitDir = impactPos.subtract(pos.getCenter());
-        Direction closest = Direction.getNearest(hitDir.x, hitDir.y, hitDir.z);
+        Vec3 hitDir = impactPos.subtract(net.minecraft.world.phys.Vec3.atCenterOf(pos));
+        Direction closest = Direction.getApproximateNearest(hitDir.x, hitDir.y, hitDir.z);
         if (closest != hitFace)
             return false;
 
@@ -127,8 +127,9 @@ public class DelayedImpactFuzeItem extends FuzeItem implements MenuProvider {
 	}
 
 	@Override
-	public void appendHoverText(ItemStack stack, TooltipContext ctx, List<Component> tooltip, TooltipFlag flag) {
-		super.appendHoverText(stack, ctx, tooltip, flag);
+	public void appendHoverText(ItemStack stack, TooltipContext ctx, net.minecraft.world.item.component.TooltipDisplay display, java.util.function.Consumer<Component> tooltipAdder, TooltipFlag flag) {
+		super.appendHoverText(stack, ctx, display, tooltipAdder, flag);
+		java.util.List<Component> tooltip = new java.util.ArrayList<>();
 		CBCTooltip.appendImpactFuzeText(stack, ctx, tooltip, flag, this.getDetonateChance(), this.getFuzeDurability());
 
 		int time = stack.getOrDefault(CBCDataComponents.FUZE_TIMER, 20);
@@ -137,6 +138,7 @@ public class DelayedImpactFuzeItem extends FuzeItem implements MenuProvider {
 		tooltip.add(CreateLang.builder("item")
 			.translate(CreateBigCannons.MOD_ID + ".delayed_impact_fuze.tooltip.shell_info.item", seconds, ticks)
 			.component());
+		tooltip.forEach(tooltipAdder);
 	}
 
 	protected float getDetonateChance() {

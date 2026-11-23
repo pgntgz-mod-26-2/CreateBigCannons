@@ -34,7 +34,7 @@ public class DropMortarShellBlock extends SimpleShellBlock<DropMortarShellProjec
 
 	@Override
 	public DropMortarShellProjectile getDropMortarProjectile(Level level, ItemStack stack) {
-		DropMortarShellProjectile projectile = CBCEntityTypes.DROP_MORTAR_SHELL.get().create(level);
+		DropMortarShellProjectile projectile = CBCEntityTypes.DROP_MORTAR_SHELL.get().create(level, net.minecraft.world.entity.EntitySpawnReason.TRIGGERED);
 		projectile.setFuze(FuzedProjectileBlock.getFuzeFromItemStack(stack));
 		projectile.setTracer(ProjectileBlock.getTracerFromItemStack(stack));
 		return projectile;

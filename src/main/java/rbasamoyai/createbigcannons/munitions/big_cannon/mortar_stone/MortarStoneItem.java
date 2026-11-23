@@ -16,9 +16,11 @@ public class MortarStoneItem extends BlockItem {
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, TooltipContext ctx, List<Component> tooltip, TooltipFlag flag) {
-        super.appendHoverText(stack, ctx, tooltip, flag);
+    public void appendHoverText(ItemStack stack, TooltipContext ctx, net.minecraft.world.item.component.TooltipDisplay display, java.util.function.Consumer<Component> tooltipAdder, TooltipFlag flag) {
+        super.appendHoverText(stack, ctx, display, tooltipAdder, flag);
+		java.util.List<Component> tooltip = new java.util.ArrayList<>();
         CBCTooltip.appendMortarStoneText(stack, ctx, tooltip, flag);
-    }
+		tooltip.forEach(tooltipAdder);
+	}
 
 }

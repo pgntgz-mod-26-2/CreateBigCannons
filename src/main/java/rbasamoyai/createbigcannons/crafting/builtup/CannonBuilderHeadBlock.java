@@ -88,11 +88,11 @@ public class CannonBuilderHeadBlock extends WrenchableDirectionalBlock implement
 	}
 
 	@Override
-	public BlockState updateShape(BlockState state, Direction face, BlockState otherState, LevelAccessor level, BlockPos pos, BlockPos otherPos) {
+	public BlockState updateShape(BlockState state, net.minecraft.world.level.LevelReader level, net.minecraft.world.level.ScheduledTickAccess tickAccess, BlockPos pos, Direction face, BlockPos otherPos, BlockState otherState, net.minecraft.util.RandomSource random) {
 		if (state.getValue(BlockStateProperties.WATERLOGGED)) {
-			level.scheduleTick(pos, Fluids.WATER, Fluids.WATER.getTickDelay(level));
+			tickAccess.scheduleTick(pos, Fluids.WATER, Fluids.WATER.getTickDelay(level));
 		}
-		return super.updateShape(state, face, otherState, level, pos, otherPos);
+		return super.updateShape(state, level, tickAccess, pos, face, otherPos, otherState, random);
 	}
 
 	@Override

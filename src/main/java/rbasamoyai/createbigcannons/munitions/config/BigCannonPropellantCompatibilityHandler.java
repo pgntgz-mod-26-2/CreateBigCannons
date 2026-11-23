@@ -14,7 +14,7 @@ import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.PacketListener;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.util.GsonHelper;
@@ -37,11 +37,11 @@ public class BigCannonPropellantCompatibilityHandler {
 		protected ReloadListener() { super(GSON, "big_cannon_propellant_compatibility"); }
 
 		@Override
-		protected void apply(Multimap<ResourceLocation, JsonElement> object, ResourceManager resourceManager, ProfilerFiller profiler) {
+		protected void apply(Multimap<Identifier, JsonElement> object, ResourceManager resourceManager, ProfilerFiller profiler) {
 			PROPERTIES_MAP.clear();
 
-			for (Map.Entry<ResourceLocation, JsonElement> e : object.entries()) {
-				ResourceLocation loc = e.getKey();
+			for (Map.Entry<Identifier, JsonElement> e : object.entries()) {
+				Identifier loc = e.getKey();
 				Block block = CBCRegistryUtils.getOptionalBlock(loc).orElseThrow(() -> {
 					return new JsonSyntaxException("Unknown block '" + loc + "'");
 				});
@@ -63,7 +63,7 @@ public class BigCannonPropellantCompatibilityHandler {
 	public static void writeBuf(FriendlyByteBuf buf, ClientboundBigCannonPropellantCompatibilitiesPacket pkt) {
 		buf.writeVarInt(pkt.properties.size());
 		for (Map.Entry<Block, BigCannonPropellantCompatibilities> entry : pkt.properties.entrySet()) {
-			buf.writeResourceLocation(CBCRegistryUtils.getBlockLocation(entry.getKey()));
+			buf.writeIdentifier(CBCRegistryUtils.getBlockLocation(entry.getKey()));
 			entry.getValue().writeBuf(buf);
 		}
 	}
@@ -72,7 +72,7 @@ public class BigCannonPropellantCompatibilityHandler {
 		int sz = buf.readVarInt();
         Map<Block, BigCannonPropellantCompatibilities> properties = new Reference2ObjectOpenHashMap<>();
 		for (int i = 0; i < sz; ++i)
-			properties.put(CBCRegistryUtils.getBlock(buf.readResourceLocation()), BigCannonPropellantCompatibilities.readBuf(buf));
+			properties.put(CBCRegistryUtils.getBlock(buf.readIdentifier()), BigCannonPropellantCompatibilities.readBuf(buf));
         return new ClientboundBigCannonPropellantCompatibilitiesPacket(properties);
 	}
 

@@ -4,7 +4,7 @@ import static net.minecraft.world.level.block.Block.box;
 
 import com.simibubi.create.AllShapes.Builder;
 
-import net.createmod.catnip.math.VoxelShaper;
+import net.createmod.catnip.api.math.VoxelShaper;
 import net.minecraft.world.phys.shapes.Shapes;
 
 public class CBCShapes {

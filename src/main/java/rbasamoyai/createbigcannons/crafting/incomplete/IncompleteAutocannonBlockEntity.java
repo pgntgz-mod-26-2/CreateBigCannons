@@ -4,7 +4,7 @@ import java.util.List;
 
 import com.simibubi.create.api.equipment.goggles.IHaveHoveringInformation;
 
-import net.createmod.catnip.data.Iterate;
+import net.createmod.catnip.api.data.Iterate;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
@@ -47,7 +47,7 @@ public class IncompleteAutocannonBlockEntity extends AutocannonBlockEntity imple
 
 	@Override
 	public InteractionResult onWandUsed(UseOnContext context) {
-		if (!this.level.isClientSide) {
+		if (!this.level.isClientSide()) {
 			BlockState state = this.getBlockState();
 			Direction dir = state.getValue(BlockStateProperties.FACING);
 			AutocannonMaterial material = ((AutocannonBlock) state.getBlock()).getAutocannonMaterialInLevel(this.level, state, this.worldPosition);
@@ -66,7 +66,7 @@ public class IncompleteAutocannonBlockEntity extends AutocannonBlockEntity imple
 			}
 			this.setRemoved();
 			BlockEntity newBE = this.level.getBlockEntity(this.worldPosition);
-			if (newBE != null) newBE.loadWithComponents(loadTag, this.getLevel().registryAccess());
+			if (newBE != null) newBE.loadWithComponents(net.minecraft.world.level.storage.TagValueInput.create(net.minecraft.util.ProblemReporter.DISCARDING, this.level.registryAccess(), loadTag));
 
 			for (Direction dir1 : Iterate.directions) {
 				if (!this.cannonBehavior().isConnectedTo(dir1)) continue;
@@ -82,7 +82,7 @@ public class IncompleteAutocannonBlockEntity extends AutocannonBlockEntity imple
 				}
 			}
 		}
-		return InteractionResult.sidedSuccess(this.getLevel().isClientSide);
+		return InteractionResult.SUCCESS;
 	}
 
 }

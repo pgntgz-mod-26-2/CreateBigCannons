@@ -3,7 +3,10 @@ package rbasamoyai.createbigcannons.crafting.munition_assembly;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.CraftingBookCategory;
+import net.minecraft.world.item.crafting.PlacementInfo;
 import net.minecraft.world.item.crafting.Recipe;
+import net.minecraft.world.item.crafting.RecipeBookCategories;
+import net.minecraft.world.item.crafting.RecipeBookCategory;
 import net.minecraft.world.item.crafting.RecipeInput;
 import net.minecraft.world.item.crafting.RecipeSerializer;
 import net.minecraft.world.item.crafting.RecipeType;
@@ -39,12 +42,17 @@ public class BigCartridgeFillingDeployerRecipe implements Recipe<RecipeInput> { 
 			&& input.getItem(1).is(CBCTags.CBCItemTags.NITROPOWDER);
 	}
 
-	@Override public ItemStack assemble(RecipeInput input, HolderLookup.Provider registries) { return this.getResultItem(registries); }
-	@Override public ItemStack getResultItem(HolderLookup.Provider registries) { return BigCartridgeBlockItem.getWithPower(this.resultPower); }
+	@Override public ItemStack assemble(RecipeInput input) { return this.getResultItem(null); }
+	public ItemStack getResultItem(HolderLookup.Provider registries) { return BigCartridgeBlockItem.getWithPower(this.resultPower); }
 
-	@Override public boolean canCraftInDimensions(int width, int height) { return true; }
+	@Override public boolean showNotification() { return false; }
+	@Override public String group() { return ""; }
+	@Override public PlacementInfo placementInfo() { return PlacementInfo.NOT_PLACEABLE; }
+	@Override public RecipeBookCategory recipeBookCategory() { return RecipeBookCategories.CRAFTING_MISC; }
 
-	@Override public RecipeSerializer<?> getSerializer() { return CBCRecipeTypes.BIG_CARTRIDGE_FILLING_DEPLOYER.getSerializer(); }
-	@Override public RecipeType<?> getType() { return CBCRecipeTypes.BIG_CARTRIDGE_FILLING_DEPLOYER.getType(); }
+	@SuppressWarnings("unchecked")
+	@Override public RecipeSerializer<BigCartridgeFillingDeployerRecipe> getSerializer() { return (RecipeSerializer<BigCartridgeFillingDeployerRecipe>) CBCRecipeTypes.BIG_CARTRIDGE_FILLING_DEPLOYER.getSerializer(); }
+	@SuppressWarnings("unchecked")
+	@Override public RecipeType<BigCartridgeFillingDeployerRecipe> getType() { return (RecipeType<BigCartridgeFillingDeployerRecipe>) (RecipeType<?>) CBCRecipeTypes.BIG_CARTRIDGE_FILLING_DEPLOYER.getType(); }
 
 }

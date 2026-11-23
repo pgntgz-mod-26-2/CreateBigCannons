@@ -10,15 +10,16 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
-import net.neoforged.neoforge.common.util.TriState;
-import net.neoforged.neoforge.event.AddReloadListenerEvent;
+import net.minecraft.util.TriState;
+import net.neoforged.neoforge.event.AddServerReloadListenersEvent;
 import net.neoforged.neoforge.event.OnDatapackSyncEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
-import net.neoforged.neoforge.event.level.BlockEvent;
+import net.neoforged.neoforge.event.level.block.BreakBlockEvent;
 import net.neoforged.neoforge.event.level.LevelEvent;
 import net.neoforged.neoforge.event.tick.LevelTickEvent;
-import net.neoforged.neoforge.items.IItemHandler;
+import net.neoforged.neoforge.transfer.ResourceHandler;
+import net.neoforged.neoforge.transfer.item.ItemResource;
 import rbasamoyai.createbigcannons.crafting.boring.CannonDrillBlockEntity;
 import rbasamoyai.createbigcannons.crafting.casting.CannonCastBlockEntity;
 import rbasamoyai.createbigcannons.crafting.welding.CannonWelderItem;
@@ -44,12 +45,12 @@ public class CBCCommonNeoForgeEvents {
 	}
 
 	public static void onServerWorldTick(LevelTickEvent.Post evt) {
-		if (evt.getLevel().isClientSide)
+		if (evt.getLevel().isClientSide())
 			return;
 		CBCCommonEvents.serverLevelTickEnd(evt.getLevel());
 	}
 
-	public static void onPlayerBreakBlock(BlockEvent.BreakEvent event) {
+	public static void onPlayerBreakBlock(BreakBlockEvent event) {
 		CBCCommonEvents.onPlayerBreakBlock(event.getState(), event.getLevel(), event.getPos(), event.getPlayer());
 	}
 
@@ -75,8 +76,8 @@ public class CBCCommonNeoForgeEvents {
 		}
 	}
 
-	public static void onAddReloadListeners(AddReloadListenerEvent event) {
-		CBCCommonEvents.onAddReloadListeners((m, l) -> event.addListener(m), event.getRegistryAccess());
+	public static void onAddReloadListeners(AddServerReloadListenersEvent event) {
+		CBCCommonEvents.onAddReloadListeners((m, l) -> event.addListener(l, m), event.getRegistryAccess());
 	}
 
 	public static void onDeployerRecipeSearch(DeployerRecipeSearchEvent evt) {
@@ -94,15 +95,15 @@ public class CBCCommonNeoForgeEvents {
         CannonCastBlockEntity.onRegisterCapabilities(evt);
         CannonDrillBlockEntity.onRegisterCapabilities(evt);
 
-        evt.registerBlockEntity(Capabilities.ItemHandler.BLOCK, CBCBlockEntities.AUTOCANNON_AMMO_CONTAINER.get(), CBCCommonNeoForgeEvents::getMixinBlockEntityItemHandler);
-        evt.registerBlockEntity(Capabilities.ItemHandler.BLOCK, CBCBlockEntities.CANNON_MOUNT.get(), CBCCommonNeoForgeEvents::getMixinBlockEntityItemHandler);
-        evt.registerBlockEntity(Capabilities.ItemHandler.BLOCK, CBCBlockEntities.CANNON_MOUNT_EXTENSION.get(), CBCCommonNeoForgeEvents::getMixinBlockEntityItemHandler);
-        evt.registerBlockEntity(Capabilities.ItemHandler.BLOCK, CBCBlockEntities.FIXED_CANNON_MOUNT.get(), CBCCommonNeoForgeEvents::getMixinBlockEntityItemHandler);
+        evt.registerBlockEntity(Capabilities.Item.BLOCK, CBCBlockEntities.AUTOCANNON_AMMO_CONTAINER.get(), CBCCommonNeoForgeEvents::getMixinBlockEntityItemHandler);
+        evt.registerBlockEntity(Capabilities.Item.BLOCK, CBCBlockEntities.CANNON_MOUNT.get(), CBCCommonNeoForgeEvents::getMixinBlockEntityItemHandler);
+        evt.registerBlockEntity(Capabilities.Item.BLOCK, CBCBlockEntities.CANNON_MOUNT_EXTENSION.get(), CBCCommonNeoForgeEvents::getMixinBlockEntityItemHandler);
+        evt.registerBlockEntity(Capabilities.Item.BLOCK, CBCBlockEntities.FIXED_CANNON_MOUNT.get(), CBCCommonNeoForgeEvents::getMixinBlockEntityItemHandler);
 
-        evt.registerEntity(Capabilities.ItemHandler.ENTITY, CBCEntityTypes.PITCH_ORIENTED_CONTRAPTION.get(), CBCCommonNeoForgeEvents::getMixinEntityItemHandler);
+        evt.registerEntity(Capabilities.Item.ENTITY, CBCEntityTypes.PITCH_ORIENTED_CONTRAPTION.get(), CBCCommonNeoForgeEvents::getMixinEntityItemHandler);
     }
 
-    public static IItemHandler getMixinBlockEntityItemHandler(BlockEntity be, Direction side) { return ((CBCHasIItemHandlerBlockEntity) be).getItemHandler(side); }
-    public static IItemHandler getMixinEntityItemHandler(Entity entity, Void v) { return ((CBCHasIItemHandlerEntity) entity).getItemHandler(); }
+    public static ResourceHandler<ItemResource> getMixinBlockEntityItemHandler(BlockEntity be, Direction side) { return ((CBCHasIItemHandlerBlockEntity) be).getItemHandler(side); }
+    public static ResourceHandler<ItemResource> getMixinEntityItemHandler(Entity entity, Void v) { return ((CBCHasIItemHandlerEntity) entity).getItemHandler(); }
 
 }

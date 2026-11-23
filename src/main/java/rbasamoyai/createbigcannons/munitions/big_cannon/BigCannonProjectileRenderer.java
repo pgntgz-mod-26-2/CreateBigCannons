@@ -5,16 +5,20 @@ import org.joml.Matrix4f;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 
-import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.LightTexture;
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.block.BlockModelRenderState;
+import net.minecraft.client.renderer.block.BlockModelResolver;
+import net.minecraft.client.renderer.block.model.BlockDisplayContext;
 import net.minecraft.client.renderer.culling.Frustum;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
+import net.minecraft.client.renderer.entity.state.EntityRenderState;
+import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
+import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.BlockPos;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.block.RenderShape;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
@@ -22,19 +26,41 @@ import rbasamoyai.createbigcannons.CreateBigCannons;
 import rbasamoyai.createbigcannons.config.CBCConfigs;
 import rbasamoyai.createbigcannons.utils.CBCUtils;
 
-public class BigCannonProjectileRenderer<T extends AbstractBigCannonProjectile> extends EntityRenderer<T> {
+public class BigCannonProjectileRenderer<T extends AbstractBigCannonProjectile> extends EntityRenderer<T, BigCannonProjectileRenderer.BigCannonProjectileRenderState> {
+
+	private static final BlockDisplayContext BLOCK_DISPLAY_CONTEXT = BlockDisplayContext.create();
+	private final BlockModelResolver blockModelResolver;
 
 	public BigCannonProjectileRenderer(EntityRendererProvider.Context context) {
 		super(context);
 		this.shadowRadius = 0.5f;
+		this.blockModelResolver = context.getBlockModelResolver();
 	}
 
 	@Override
-	public void render(T entity, float entityYaw, float partialTicks, PoseStack poseStack, MultiBufferSource buffers, int packedLight) {
-		boolean isTracer = entity.hasTracer();
+	public BigCannonProjectileRenderState createRenderState() {
+		return new BigCannonProjectileRenderState();
+	}
+
+	@Override
+	public void extractRenderState(T entity, BigCannonProjectileRenderState state, float partialTicks) {
+		super.extractRenderState(entity, state, partialTicks);
+		state.isTracer = entity.hasTracer();
+		state.orientation = entity.getOrientation();
+		state.frame = (int)((entity.getId() + entity.level().getGameTime()) % 4L);
 		BlockState blockState = entity.getRenderedBlockState();
 		if (blockState.getRenderShape() == RenderShape.MODEL) {
-			Vec3 vel = entity.getOrientation();
+			this.blockModelResolver.update(state.blockState, blockState, BLOCK_DISPLAY_CONTEXT);
+		} else {
+			state.blockState.clear();
+		}
+	}
+
+	@Override
+	public void submit(BigCannonProjectileRenderState state, PoseStack poseStack, SubmitNodeCollector submitNodeCollector, CameraRenderState camera) {
+		boolean isTracer = state.isTracer;
+		if (!state.blockState.isEmpty()) {
+			Vec3 vel = state.orientation;
 			if (vel.lengthSqr() < 1e-4d)
 				vel = new Vec3(0, -1, 0);
 
@@ -48,44 +74,43 @@ public class BigCannonProjectileRenderer<T extends AbstractBigCannonProjectile> 
 			}
 			poseStack.translate(-0.5, -0.5, -0.5);
 
-			Minecraft.getInstance().getBlockRenderer().renderSingleBlock(blockState, poseStack, buffers,
-				isTracer ? LightTexture.FULL_BRIGHT : packedLight, OverlayTexture.NO_OVERLAY);
+			state.blockState.submit(poseStack, submitNodeCollector,
+				isTracer ? 0x00F000F0 : state.lightCoords, OverlayTexture.NO_OVERLAY, state.outlineColor);
 
 			poseStack.popPose();
 		}
 		if (isTracer) {
-			int frame = (int)((entity.getId() + entity.level().getGameTime()) % 4L);
-			ResourceLocation textureLoc = CreateBigCannons.resource(String.format("textures/entity/tracer_glow%d.png", frame));
-			RenderType renderType = RenderType.entityTranslucentCull(textureLoc);
+			int frame = state.frame;
+			Identifier textureLoc = CreateBigCannons.resource(String.format("textures/entity/tracer_glow%d.png", frame));
+			RenderType renderType = RenderTypes.entityTranslucent(textureLoc);
 
 			poseStack.pushPose();
-			poseStack.mulPose(this.entityRenderDispatcher.cameraOrientation());
+			poseStack.mulPose(camera.orientation);
 			poseStack.scale(1.5f, 1.5f, 1.5f);
 
-			PoseStack.Pose lastPose = poseStack.last();
-			Matrix4f pose = lastPose.pose();
-
-			VertexConsumer builder = buffers.getBuffer(renderType);
-			vertex(builder, pose, LightTexture.FULL_BRIGHT, -0.5f, -0.5f, 0, 1);
-            vertex(builder, pose, LightTexture.FULL_BRIGHT,  0.5f, -0.5f, 1, 1);
-            vertex(builder, pose, LightTexture.FULL_BRIGHT,  0.5f,  0.5f, 1, 0);
-			vertex(builder, pose, LightTexture.FULL_BRIGHT, -0.5f,  0.5f, 0, 0);
+			submitNodeCollector.submitCustomGeometry(poseStack, renderType, (pose, builder) -> {
+				Matrix4f poseMat = pose.pose();
+				vertex(builder, poseMat, 0x00F000F0, -0.5f, -0.5f, 0, 1);
+				vertex(builder, poseMat, 0x00F000F0,  0.5f, -0.5f, 1, 1);
+				vertex(builder, poseMat, 0x00F000F0,  0.5f,  0.5f, 1, 0);
+				vertex(builder, poseMat, 0x00F000F0, -0.5f,  0.5f, 0, 0);
+			});
 
             if (CBCConfigs.client().enableEmissiveTracers.get()) {
-                ResourceLocation textureSpecularLoc = CreateBigCannons.resource(String.format("textures/entity/tracer_glow%d_s.png", frame));
-                builder = buffers.getBuffer(RenderType.eyes(textureSpecularLoc));
-                vertex(builder, pose, LightTexture.FULL_BRIGHT, -0.5f, -0.5f, 0, 1);
-                vertex(builder, pose, LightTexture.FULL_BRIGHT,  0.5f, -0.5f, 1, 1);
-                vertex(builder, pose, LightTexture.FULL_BRIGHT,  0.5f,  0.5f, 1, 0);
-                vertex(builder, pose, LightTexture.FULL_BRIGHT, -0.5f,  0.5f, 0, 0);
+                Identifier textureSpecularLoc = CreateBigCannons.resource(String.format("textures/entity/tracer_glow%d_s.png", frame));
+				submitNodeCollector.submitCustomGeometry(poseStack, RenderTypes.eyes(textureSpecularLoc), (pose, builder) -> {
+					Matrix4f poseMat = pose.pose();
+					vertex(builder, poseMat, 0x00F000F0, -0.5f, -0.5f, 0, 1);
+					vertex(builder, poseMat, 0x00F000F0,  0.5f, -0.5f, 1, 1);
+					vertex(builder, poseMat, 0x00F000F0,  0.5f,  0.5f, 1, 0);
+					vertex(builder, poseMat, 0x00F000F0, -0.5f,  0.5f, 0, 0);
+				});
             }
 
 			poseStack.popPose();
 		}
-		super.render(entity, entityYaw, partialTicks, poseStack, buffers, packedLight);
+		super.submit(state, poseStack, submitNodeCollector, camera);
 	}
-
-	@Override public ResourceLocation getTextureLocation(T projectile) { return null; }
 
 	@Override
 	public boolean shouldRender(T entity, Frustum camera, double camX, double camY, double camZ) {
@@ -104,6 +129,13 @@ public class BigCannonProjectileRenderer<T extends AbstractBigCannonProjectile> 
 			.setOverlay(OverlayTexture.NO_OVERLAY)
 			.setLight(packedLight)
 			.setNormal(0.0f, 1.0f, 0.0f);
+	}
+
+	public static class BigCannonProjectileRenderState extends EntityRenderState {
+		public boolean isTracer;
+		public Vec3 orientation = Vec3.ZERO;
+		public int frame;
+		public final BlockModelRenderState blockState = new BlockModelRenderState();
 	}
 
 }

@@ -8,6 +8,7 @@ import com.simibubi.create.foundation.utility.CreateLang;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
+import net.minecraft.core.component.DataComponentGetter;
 import net.minecraft.core.component.DataComponentMap;
 import net.minecraft.core.component.PatchedDataComponentMap;
 import net.minecraft.nbt.CompoundTag;
@@ -32,19 +33,19 @@ public class FuzedBlockEntity extends BigCannonProjectileBlockEntity {
     @Override
     public void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.saveAdditional(tag, registries);
-        tag.put("Fuze", this.getFuze().saveOptional(registries));
+        tag.put("Fuze", ItemStack.OPTIONAL_CODEC.encodeStart(registries.createSerializationContext(net.minecraft.nbt.NbtOps.INSTANCE), this.getFuze()).getOrThrow());
     }
 
     @Override
     public void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.loadAdditional(tag, registries);
-        this.setFuze(ItemStack.parseOptional(registries, tag.getCompound("Fuze")));
+        this.setFuze(tag.getCompound("Fuze").flatMap(t -> ItemStack.OPTIONAL_CODEC.parse(registries.createSerializationContext(net.minecraft.nbt.NbtOps.INSTANCE), t).result()).orElse(ItemStack.EMPTY));
     }
 
     @Override
     public void writeSafe(CompoundTag tag, HolderLookup.Provider registries) {
         super.writeSafe(tag, registries);
-        tag.put("Fuze", this.getFuze().saveOptional(registries));
+        tag.put("Fuze", ItemStack.OPTIONAL_CODEC.encodeStart(registries.createSerializationContext(net.minecraft.nbt.NbtOps.INSTANCE), this.getFuze()).getOrThrow());
     }
 
     @Override
@@ -68,7 +69,7 @@ public class FuzedBlockEntity extends BigCannonProjectileBlockEntity {
         ItemStack fuze = this.getFuze();
 		if (!fuze.isEmpty() && fuze.getItem() instanceof FuzeItem fuzeItem) {
 			CreateLang.builder()
-				.add(fuzeItem.getDescription().copy())
+				.add(fuzeItem.getName(fuze).copy())
 				.style(ChatFormatting.GREEN)
 				.forGoggles(tooltip, 1);
 			fuzeItem.addExtraInfo(tooltip, isPlayerSneaking, fuze);
@@ -94,7 +95,7 @@ public class FuzedBlockEntity extends BigCannonProjectileBlockEntity {
 	public boolean hasFuze() { return !this.getFuze().isEmpty(); }
 
     @Override
-    protected void applyImplicitComponents(DataComponentInput componentInput) {
+    protected void applyImplicitComponents(DataComponentGetter componentInput) {
         super.applyImplicitComponents(componentInput);
         this.fuze = componentInput.getOrDefault(CBCDataComponents.FUZE, ItemContainerContents.EMPTY).copyOne();
     }
@@ -166,7 +167,7 @@ public class FuzedBlockEntity extends BigCannonProjectileBlockEntity {
     }
 
     protected final boolean canDetonate(Predicate<FuzeItem> cons) {
-        return this.level != null && !this.level.isClientSide && !this.isRemoved()
+        return this.level != null && !this.level.isClientSide() && !this.isRemoved()
             && this.getFuze().getItem() instanceof FuzeItem fuzeItem && cons.test(fuzeItem);
     }
 

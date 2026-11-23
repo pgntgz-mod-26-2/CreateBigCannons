@@ -3,13 +3,13 @@ package rbasamoyai.createbigcannons.crafting.casting;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.simibubi.create.foundation.blockEntity.renderer.SafeBlockEntityRenderer;
 
-import net.createmod.catnip.render.CachedBuffers;
-import net.createmod.catnip.render.SuperByteBuffer;
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
+import net.createmod.catnip.api.client.render.SuperByteBuffer;
+import net.createmod.catnip.impl.client.render.MultiBufferSource;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.world.level.block.state.BlockState;
 import rbasamoyai.createbigcannons.index.CBCBlockPartials;
+import rbasamoyai.createbigcannons.utils.CBCCachedBuffers;
 
 public class FinishedCannonCastBlockEntityRenderer extends SafeBlockEntityRenderer<FinishedCannonCastBlockEntity> {
 
@@ -24,11 +24,11 @@ public class FinishedCannonCastBlockEntityRenderer extends SafeBlockEntityRender
 
 		BlockState state = te.getBlockState();
 
-		SuperByteBuffer castRender = CachedBuffers.partial(CBCBlockPartials.cannonCastFor(te.getRenderedShape()), state);
+		SuperByteBuffer castRender = CBCCachedBuffers.partial(CBCBlockPartials.cannonCastFor(te.getRenderedShape()), state);
+		ms.translate(1, 0, 1);
 		castRender
-			.translate(1, 0, 1)
 			.light(light)
-			.renderInto(ms, buffer.getBuffer(RenderType.solid()));
+			.renderInto(ms, buffer.getBuffer(RenderTypes.solidMovingBlock()));
 
 		ms.popPose();
 	}

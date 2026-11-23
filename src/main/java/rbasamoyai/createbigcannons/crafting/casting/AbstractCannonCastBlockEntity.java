@@ -18,9 +18,9 @@ import com.simibubi.create.foundation.blockEntity.behaviour.BlockEntityBehaviour
 import com.simibubi.create.foundation.item.TooltipHelper;
 import com.simibubi.create.foundation.utility.CreateLang;
 
-import net.createmod.catnip.animation.LerpedFloat;
-import net.createmod.catnip.animation.LerpedFloat.Chaser;
-import net.createmod.catnip.lang.FontHelper.Palette;
+import net.createmod.catnip.api.animation.LerpedFloat;
+import net.createmod.catnip.api.animation.LerpedFloat.Chaser;
+import net.createmod.catnip.api.client.lang.FontHelper.Palette;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Direction.Axis;
@@ -99,7 +99,7 @@ public abstract class AbstractCannonCastBlockEntity extends SmartBlockEntity imp
 	public void initialize() {
 		super.initialize();
 		this.sendData();
-		if (level.isClientSide) this.invalidateRenderBoundingBox();
+		if (level.isClientSide()) this.invalidateRenderBoundingBox();
 	}
 
 	@Override
@@ -119,7 +119,7 @@ public abstract class AbstractCannonCastBlockEntity extends SmartBlockEntity imp
 		if (this.canRenderCastModel() && this.castShape != null) {
 			tag.putString("Size", shapeRegistry.getKey(this.castShape).toString());
 		}
-		if (this.lastKnownPos != null) tag.put("LastKnownPos", NbtUtils.writeBlockPos(this.lastKnownPos));
+		if (this.lastKnownPos != null) tag.store("LastKnownPos", BlockPos.CODEC, this.lastKnownPos);
 
 		if (this.isController()) {
 			if (!this.structure.isEmpty()) {
@@ -157,7 +157,7 @@ public abstract class AbstractCannonCastBlockEntity extends SmartBlockEntity imp
             }
 			tag.putInt("CastingDelay", this.castDelay);
 		} else {
-			tag.put("Controller", NbtUtils.writeBlockPos(this.controllerPos));
+			tag.store("Controller", BlockPos.CODEC, this.controllerPos);
 		}
 
 		super.write(tag, registries, clientPacket);
@@ -182,40 +182,40 @@ public abstract class AbstractCannonCastBlockEntity extends SmartBlockEntity imp
 		BlockPos controllerBefore = this.controllerPos;
 		int prevHeight = this.getControllerBE() == null ? 0 : this.getControllerBE().height;
 
-		this.castShape = tag.contains("Size") ? shapeRegistry.get(CBCUtils.location(tag.getString("Size"))) : null;
-		if (tag.contains("LastKnownPos")) this.lastKnownPos = NbtUtils.readBlockPos(tag, "LastKnownPos").orElse(null);
+		this.castShape = tag.contains("Size") ? shapeRegistry.getValue(CBCUtils.location(tag.getStringOr("Size", ""))) : null;
+		if (tag.contains("LastKnownPos")) this.lastKnownPos = tag.read("LastKnownPos", BlockPos.CODEC).orElse(null);
 
 		this.structure.clear();
 		if (tag.contains("Structure")) {
-			ListTag list = tag.getList("Structure", Tag.TAG_STRING);
+			ListTag list = tag.getListOrEmpty("Structure");
 			for (int i = 0; i < list.size(); ++i) {
-				CannonCastShape shape = shapeRegistry.get(CBCUtils.location(list.getString(i)));
+				CannonCastShape shape = shapeRegistry.getValue(CBCUtils.location(list.getStringOr(i, "")));
 				this.structure.add(shape == null ? CannonCastShape.VERY_SMALL : shape);
 			}
-			this.height = tag.getInt("Height");
+			this.height = tag.getIntOr("Height", 0);
 			this.updateFluids(tag, registry);
-			this.castingTime = Math.max(tag.getInt("CastingTime"), 0);
-			this.startCastingTime = Math.max(tag.getInt("StartCastingTime"), 1);
+			this.castingTime = Math.max(tag.getIntOr("CastingTime", 0), 0);
+			this.startCastingTime = Math.max(tag.getIntOr("StartCastingTime", 1), 1);
 			this.updateRecipes = this.firstLoadUpdate || tag.contains("UpdateRecipes");
 
 			this.resultPreview.clear();
-			ListTag preview = tag.getList("Preview", Tag.TAG_COMPOUND);
+			ListTag preview = tag.getListOrEmpty("Preview");
 			for (int i = 0; i < preview.size(); ++i) {
-				this.resultPreview.add(NbtUtils.readBlockState(this.blockHolderGetter(), preview.getCompound(i)));
+				this.resultPreview.add(NbtUtils.readBlockState(this.blockHolderGetter(), preview.getCompoundOrEmpty(i)));
 			}
-            if (tag.contains("CastingError", Tag.TAG_COMPOUND)) {
+            if (tag.contains("CastingError")) {
                 InvalidCastingError.CODEC.codec()
-                    .parse(registry.createSerializationContext(NbtOps.INSTANCE), tag.getCompound("CastingError"))
+                    .parse(registry.createSerializationContext(NbtOps.INSTANCE), tag.getCompoundOrEmpty("CastingError"))
                     .resultOrPartial(err -> CreateBigCannons.LOGGER.warn("Failed to read cannon casting error: {}", err))
                     .ifPresent(casterr -> this.invalidCastingError = casterr);
             } else {
                 this.invalidCastingError = null;
             }
-			this.castDelay = tag.getInt("CastingDelay");
+			this.castDelay = tag.getIntOr("CastingDelay", 0);
 
 			this.controllerPos = null;
 		} else if (tag.contains("Controller")) {
-			this.controllerPos = NbtUtils.readBlockPos(tag, "Controller").orElse(null);
+			this.controllerPos = tag.read("Controller", BlockPos.CODEC).orElse(null);
 		}
 
 		if (tag.contains("ForceFluidLevel") || this.fluidLevel == null) {
@@ -288,7 +288,7 @@ public abstract class AbstractCannonCastBlockEntity extends SmartBlockEntity imp
 	}
 
 	protected void tickCastingBehavior() {
-		if (this.getLevel().isClientSide) return;
+		if (this.getLevel().isClientSide()) return;
 		if (this.castDelay > 0) {
 			this.castDelay--;
 			this.notifyUpdate();
@@ -404,11 +404,11 @@ public abstract class AbstractCannonCastBlockEntity extends SmartBlockEntity imp
 
 	@Override
 	public InteractionResult onWandUsed(UseOnContext context) {
-		if (!this.getLevel().isClientSide) {
+		if (!this.getLevel().isClientSide()) {
 			AbstractCannonCastBlockEntity controller = this.getControllerBE();
 			if (controller != null) controller.castingTime = 0;
 		}
-		return InteractionResult.sidedSuccess(this.getLevel().isClientSide);
+		return InteractionResult.SUCCESS;
 	}
 
 	public void initializeCastMultiblock(CannonCastShape size) {
@@ -561,8 +561,8 @@ public abstract class AbstractCannonCastBlockEntity extends SmartBlockEntity imp
 
 	@Override
 	public void setController(BlockPos pos) {
-		if (this.getLevel().isClientSide) this.invalidateRenderBoundingBox();
-		if (this.getLevel().isClientSide && !this.isVirtual() || pos.equals(this.controllerPos)) return;
+		if (this.getLevel().isClientSide()) this.invalidateRenderBoundingBox();
+		if (this.getLevel().isClientSide() && !this.isVirtual() || pos.equals(this.controllerPos)) return;
 		this.controllerPos = pos;
 		this.refreshCap();
 		this.notifyUpdate();

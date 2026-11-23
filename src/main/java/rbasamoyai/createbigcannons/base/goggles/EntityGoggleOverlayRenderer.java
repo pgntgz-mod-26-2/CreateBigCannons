@@ -9,12 +9,12 @@ import com.simibubi.create.foundation.gui.RemovedGuiUtils;
 import com.simibubi.create.infrastructure.config.AllConfigs;
 import com.simibubi.create.infrastructure.config.CClient;
 
-import net.createmod.catnip.gui.element.BoxElement;
-import net.createmod.catnip.gui.element.GuiGameElement;
-import net.createmod.catnip.theme.Color;
+import net.createmod.catnip.api.client.gui.element.BoxElement;
+import net.createmod.catnip.api.client.gui.element.GuiGameElement;
+import net.createmod.catnip.api.theme.Color;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.FormattedText;
 import net.minecraft.util.Mth;
@@ -29,9 +29,9 @@ public class EntityGoggleOverlayRenderer {
 
 	public static int hoverTicks = 0;
 
-	public static void renderOverlay(GuiGraphics graphics, DeltaTracker tracker) {
+	public static void renderOverlay(GuiGraphicsExtractor graphics, DeltaTracker tracker) {
 		Minecraft mc = Minecraft.getInstance();
-		if (mc.options.hideGui || mc.gameMode.getPlayerMode() == GameType.SPECTATOR) return;
+		if (mc.gameMode.getPlayerMode() == GameType.SPECTATOR) return;
 
 		HitResult objectMouseOver = mc.hitResult;
 		if (!(objectMouseOver instanceof EntityHitResult result)) {
@@ -73,7 +73,7 @@ public class EntityGoggleOverlayRenderer {
 			return;
 		}
 
-		graphics.pose().pushPose();
+		graphics.pose().pushMatrix();
 
 		int tooltipTextWidth = 0;
 		for (FormattedText textLine : tooltip) {
@@ -105,20 +105,19 @@ public class EntityGoggleOverlayRenderer {
             : BoxElement.COLOR_VANILLA_BORDER.getSecond().copy();
 
 		if (fade < 1) {
-			graphics.pose().translate(Math.pow(1 - fade, 3) * Math.signum(cfg.overlayOffsetX.get() + .5f) * 8, 0, 0);
+			graphics.pose().translate((float) (Math.pow(1 - fade, 3) * Math.signum(cfg.overlayOffsetX.get() + .5f) * 8), 0);
 			colorBackground.scaleAlpha(fade);
 			colorBorderTop.scaleAlpha(fade);
 			colorBorderBot.scaleAlpha(fade);
 		}
 
-		RemovedGuiUtils.drawHoveringText(graphics, tooltip, posX, posY, graphics.guiWidth(), graphics.guiHeight(), -1, colorBackground.getRGB(),
-			colorBorderTop.getRGB(), colorBorderBot.getRGB(), mc.font);
+		graphics.setComponentTooltipForNextFrame(mc.font, tooltip, posX, posY, ItemStack.EMPTY);
 
 		ItemStack item = AllItems.GOGGLES.asStack();
 		GuiGameElement.of(item)
 			.at(posX + 10, posY - 16, 450)
-			.render(graphics);
-		graphics.pose().popPose();
+			.render(graphics, 0, 0, 0);
+		graphics.pose().popMatrix();
 	}
 
 }

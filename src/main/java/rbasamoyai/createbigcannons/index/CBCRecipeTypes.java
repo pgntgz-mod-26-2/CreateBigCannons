@@ -12,7 +12,7 @@ import com.tterrag.registrate.util.nullness.NonNullSupplier;
 
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.item.crafting.RecipeInput;
 import net.minecraft.world.item.crafting.RecipeSerializer;
@@ -47,7 +47,7 @@ public enum CBCRecipeTypes implements IRecipeTypeInfo {
 	FUZE_REMOVAL(noSerializer(FuzeRemovalRecipe::new)),
 	TRACER_REMOVAL(noSerializer(TracerRemovalRecipe::new));
 
-	private final ResourceLocation id;
+	private final Identifier id;
 	private final Supplier<RecipeSerializer<?>> serializerObject;
 	@Nullable
 	private final RecipeType<?> typeObject;
@@ -77,10 +77,10 @@ public enum CBCRecipeTypes implements IRecipeTypeInfo {
 	}
 
 	CBCRecipeTypes(StandardProcessingRecipe.Factory<?> processingFactory) {
-		this(() -> new StandardProcessingRecipe.Serializer<>(processingFactory));
+		this(() -> new StandardProcessingRecipe.Serializer<>(processingFactory).asRecipeSerializer());
 	}
 
-	public static <T extends Recipe<?>> RecipeType<T> simpleType(ResourceLocation id) {
+	public static <T extends Recipe<?>> RecipeType<T> simpleType(Identifier id) {
 		String stringId = id.toString();
 		return new RecipeType<>() {
 			@Override
@@ -91,7 +91,7 @@ public enum CBCRecipeTypes implements IRecipeTypeInfo {
 	}
 
 	@Override
-	public ResourceLocation getId() {
+	public Identifier getId() {
 		return this.id;
 	}
 
@@ -111,20 +111,7 @@ public enum CBCRecipeTypes implements IRecipeTypeInfo {
 	}
 
 	private static <T extends Recipe<?>> NonNullSupplier<RecipeSerializer<?>> noSerializer(Supplier<T> prov) {
-		return () -> new SimpleRecipeSerializer<>(prov);
+		return () -> new RecipeSerializer<>(MapCodec.unit(prov), StreamCodec.of((buf, r) -> {}, buf -> prov.get()));
 	}
-
-	private static class SimpleRecipeSerializer<T extends Recipe<?>> implements RecipeSerializer<T> {
-        private final MapCodec<T> codec;
-        private final StreamCodec<RegistryFriendlyByteBuf, T> streamCodec;
-
-		public SimpleRecipeSerializer(Supplier<T> constructor) {
-            this.codec = MapCodec.unit(constructor);
-            this.streamCodec = StreamCodec.of((buf, r) -> {}, buf -> constructor.get());
-		}
-
-        @Override public MapCodec<T> codec() { return this.codec; }
-        @Override public StreamCodec<RegistryFriendlyByteBuf, T> streamCodec() { return this.streamCodec; }
-    }
 
 }

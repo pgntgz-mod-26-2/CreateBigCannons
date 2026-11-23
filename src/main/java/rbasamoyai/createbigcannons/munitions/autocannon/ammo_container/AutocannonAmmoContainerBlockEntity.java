@@ -9,6 +9,7 @@ import com.simibubi.create.api.schematic.nbt.PartialSafeNBT;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
+import net.minecraft.core.component.DataComponentGetter;
 import net.minecraft.core.component.DataComponentMap;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.component.PatchedDataComponentMap;
@@ -34,7 +35,8 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.entity.ContainerOpenersCounter;
 import net.minecraft.world.level.block.state.BlockState;
-import net.neoforged.neoforge.items.IItemHandler;
+import net.neoforged.neoforge.transfer.ResourceHandler;
+import net.neoforged.neoforge.transfer.item.ItemResource;
 import rbasamoyai.createbigcannons.index.CBCBlocks;
 import rbasamoyai.createbigcannons.index.CBCDataComponents;
 import rbasamoyai.createbigcannons.remix.CBCHasIItemHandlerBlockEntity;
@@ -43,7 +45,7 @@ import rbasamoyai.createbigcannons.utils.CBCUtils;
 public class AutocannonAmmoContainerBlockEntity extends BlockEntity implements IAutocannonAmmoContainerContainer,
     MenuProvider, Nameable, CBCHasIItemHandlerBlockEntity, PartialSafeNBT {
 
-    private IItemHandler inventory;
+    private ResourceHandler<ItemResource> inventory;
     private ItemStack ammoStack = ItemStack.EMPTY;
     private ItemStack tracerStack = ItemStack.EMPTY;
     private int tracerSpacing = 1;
@@ -67,7 +69,7 @@ public class AutocannonAmmoContainerBlockEntity extends BlockEntity implements I
 		}
 
 		@Override
-		protected boolean isOwnContainer(Player player) {
+		public boolean isOwnContainer(Player player) {
 			return player.containerMenu instanceof AutocannonAmmoContainerMenu menu && menu.getContainer() == AutocannonAmmoContainerBlockEntity.this;
 		}
 	};
@@ -77,23 +79,21 @@ public class AutocannonAmmoContainerBlockEntity extends BlockEntity implements I
 	}
 
     @Override
-    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.saveAdditional(tag, registries);
-        tag.put("Ammo", this.ammoStack.saveOptional(registries));
-        tag.put("Tracers", this.tracerStack.saveOptional(registries));
-        tag.putInt("TracerSpacing", this.tracerSpacing);
-        if (this.name != null)
-            tag.putString("CustomName", Component.Serializer.toJson(this.name, registries));
+    protected void saveAdditional(net.minecraft.world.level.storage.ValueOutput output) {
+        super.saveAdditional(output);
+        output.store("Ammo", ItemStack.OPTIONAL_CODEC, this.ammoStack);
+        output.store("Tracers", ItemStack.OPTIONAL_CODEC, this.tracerStack);
+        output.putInt("TracerSpacing", this.tracerSpacing);
+        output.storeNullable("CustomName", net.minecraft.network.chat.ComponentSerialization.CODEC, this.name);
     }
 
     @Override
-    protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.loadAdditional(tag, registries);
-        this.ammoStack = ItemStack.parseOptional(registries, tag.getCompound("Ammo"));
-        this.tracerStack = ItemStack.parseOptional(registries, tag.getCompound("Tracers"));
-        this.tracerSpacing = Mth.clamp(tag.getInt("TracerSpacing"), 1, 6);
-        if (tag.contains("CustomName", Tag.TAG_STRING))
-            this.name = parseCustomNameSafe(tag.getString("CustomName"), registries);
+    protected void loadAdditional(net.minecraft.world.level.storage.ValueInput input) {
+        super.loadAdditional(input);
+        this.ammoStack = input.read("Ammo", ItemStack.OPTIONAL_CODEC).orElse(ItemStack.EMPTY);
+        this.tracerStack = input.read("Tracers", ItemStack.OPTIONAL_CODEC).orElse(ItemStack.EMPTY);
+        this.tracerSpacing = Mth.clamp(input.getIntOr("TracerSpacing", 1), 1, 6);
+        this.name = input.read("CustomName", net.minecraft.network.chat.ComponentSerialization.CODEC).orElse(null);
     }
 
     @Override public ItemStack getMainAmmoStack() { return this.ammoStack; }
@@ -119,7 +119,7 @@ public class AutocannonAmmoContainerBlockEntity extends BlockEntity implements I
 	}
 
     @Override
-    protected void applyImplicitComponents(DataComponentInput componentInput) {
+    protected void applyImplicitComponents(DataComponentGetter componentInput) {
         this.ammoStack = componentInput.getOrDefault(CBCDataComponents.AMMO, ItemContainerContents.EMPTY).copyOne();
         this.tracerStack = componentInput.getOrDefault(CBCDataComponents.TRACERS, ItemContainerContents.EMPTY).copyOne();
         this.tracerSpacing = componentInput.getOrDefault(CBCDataComponents.TRACER_SPACING, 1);
@@ -210,7 +210,7 @@ public class AutocannonAmmoContainerBlockEntity extends BlockEntity implements I
 
 	@Override
 	public boolean stillValid(Player player) {
-		return player.canInteractWithBlock(this.getBlockPos(), 4);
+		return net.minecraft.world.Container.stillValidBlockEntity(this, player);
 	}
 
 	@Override
@@ -220,16 +220,16 @@ public class AutocannonAmmoContainerBlockEntity extends BlockEntity implements I
 	}
 
 	@Override
-	public void startOpen(Player player) {
-		if (!this.remove && !player.isSpectator()) {
-			this.openersCounter.incrementOpeners(player, this.getLevel(), this.getBlockPos(), this.getBlockState());
+	public void startOpen(net.minecraft.world.entity.ContainerUser user) {
+		if (!this.remove && user instanceof net.minecraft.world.entity.LivingEntity living && !living.isSpectator()) {
+			this.openersCounter.incrementOpeners(living, this.getLevel(), this.getBlockPos(), this.getBlockState(), user.getContainerInteractionRange());
 		}
 	}
 
 	@Override
-	public void stopOpen(Player player) {
-		if (!this.remove && !player.isSpectator()) {
-			this.openersCounter.decrementOpeners(player, this.getLevel(), this.getBlockPos(), this.getBlockState());
+	public void stopOpen(net.minecraft.world.entity.ContainerUser user) {
+		if (!this.remove && user instanceof net.minecraft.world.entity.LivingEntity living && !living.isSpectator()) {
+			this.openersCounter.decrementOpeners(living, this.getLevel(), this.getBlockPos(), this.getBlockState());
 		}
 	}
 
@@ -253,7 +253,7 @@ public class AutocannonAmmoContainerBlockEntity extends BlockEntity implements I
 	}
 
     @Override
-    public IItemHandler getItemHandler(Direction side) {
+    public ResourceHandler<ItemResource> getItemHandler(Direction side) {
         if (this.isCreativeContainer())
             return null; // Cannot automate creative autocannon ammo container
         return this.inventory == null ? this.inventory = new AutocannonAmmoContainerInterface(this) : this.inventory;
@@ -265,7 +265,9 @@ public class AutocannonAmmoContainerBlockEntity extends BlockEntity implements I
         copy.set(CBCDataComponents.TRACER_SPACING, this.getSpacing());
         if (this.components().has(DataComponents.CUSTOM_NAME))
             copy.set(DataComponents.CUSTOM_NAME, this.components().get(DataComponents.CUSTOM_NAME));
-        this.saveAdditional(tag, registries);
+        net.minecraft.world.level.storage.TagValueOutput out = net.minecraft.world.level.storage.TagValueOutput.createWithContext(net.minecraft.util.ProblemReporter.DISCARDING, registries);
+        this.saveAdditional(out);
+        tag.merge(out.buildResult());
         CBCUtils.saveComponentsToStructureTag(tag, copy, registries);
     }
 

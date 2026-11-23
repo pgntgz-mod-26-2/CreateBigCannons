@@ -37,7 +37,7 @@ public class AutocannonRecoilSpringBlockEntity extends AutocannonBlockEntity imp
     public void tickFromContraption(Level level, PitchOrientedContraptionEntity poce, BlockPos localPos) {
         super.tickFromContraption(level, poce, localPos);
         this.allTick();
-        if (level.isClientSide && poce.getContraption().getBlockEntityClientSide(localPos) instanceof AutocannonRecoilSpringBlockEntity cbe) {
+        if (level.isClientSide() && poce.getContraption().getBlockEntityClientSide(localPos) instanceof AutocannonRecoilSpringBlockEntity cbe) {
             cbe.allTick();
         }
     }
@@ -67,7 +67,7 @@ public class AutocannonRecoilSpringBlockEntity extends AutocannonBlockEntity imp
         ListTag renderedList = new ListTag();
         for (Map.Entry<BlockPos, BlockState> entry : this.toAnimate.entrySet()) {
             CompoundTag block = new CompoundTag();
-            block.put("Pos", NbtUtils.writeBlockPos(entry.getKey()));
+            block.store("Pos", BlockPos.CODEC, entry.getKey());
             block.put("Block", NbtUtils.writeBlockState(entry.getValue()));
             renderedList.add(block);
         }
@@ -79,14 +79,14 @@ public class AutocannonRecoilSpringBlockEntity extends AutocannonBlockEntity imp
     protected void read(CompoundTag tag, HolderLookup.Provider registries, boolean clientPacket) {
         super.read(tag, registries, clientPacket);
 
-        this.animateTicks = tag.getInt("AnimateTicks");
+        this.animateTicks = tag.getIntOr("AnimateTicks", 0);
 
         this.toAnimate.clear();
-        ListTag renderedList = tag.getList("RenderedBlocks", Tag.TAG_COMPOUND);
+        ListTag renderedList = tag.getListOrEmpty("RenderedBlocks");
         for (int i = 0; i < renderedList.size(); ++i) {
-            CompoundTag block = renderedList.getCompound(i);
-            this.toAnimate.put(NbtUtils.readBlockPos(block, "Pos").get(),
-				NbtUtils.readBlockState(this.blockHolderGetter(), block.getCompound("Block")));
+            CompoundTag block = renderedList.getCompoundOrEmpty(i);
+            this.toAnimate.put(block.read("Pos", BlockPos.CODEC).orElse(BlockPos.ZERO),
+				NbtUtils.readBlockState(this.blockHolderGetter(), block.getCompoundOrEmpty("Block")));
         }
     }
 

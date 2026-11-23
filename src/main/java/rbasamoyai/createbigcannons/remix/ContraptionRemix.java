@@ -25,7 +25,7 @@ import com.simibubi.create.content.contraptions.piston.MechanicalPistonHeadBlock
 import com.simibubi.create.content.contraptions.pulley.PulleyContraption;
 import com.simibubi.create.infrastructure.config.AllConfigs;
 
-import net.createmod.catnip.data.Iterate;
+import net.createmod.catnip.api.data.Iterate;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
@@ -549,7 +549,7 @@ public class ContraptionRemix {
 
 		visited.remove(pos);
 		CompoundTag tag = currentInfo.nbt() == null ? null : currentInfo.nbt().copy();
-		BlockEntity newBe = tag != null && tag.contains("id", Tag.TAG_STRING) ? BlockEntity.loadStatic(currentInfo.pos(), currentInfo.state(), tag, level.registryAccess()) : null;
+		BlockEntity newBe = tag != null && tag.contains("id") ? BlockEntity.loadStatic(currentInfo.pos(), currentInfo.state(), tag, level.registryAccess()) : null;
 		return Pair.of(new StructureBlockInfo(currentInfo.pos(), currentInfo.state(), tag), newBe);
 	}
 
@@ -610,18 +610,18 @@ public class ContraptionRemix {
 	public static <T extends Contraption & HasFragileContraption> void readFragileBlocks(T contraption, CompoundTag tag) {
 		Set<BlockPos> fragileBlocks = contraption.createbigcannons$getFragileBlockPositions();
 		fragileBlocks.clear();
-		for (Tag t : tag.getList("createbigcannons:fragile_blocks", Tag.TAG_LONG)) {
+		for (Tag t : tag.getListOrEmpty("createbigcannons:fragile_blocks")) {
 			if (t.getType() == LongTag.TYPE)
-				fragileBlocks.add(BlockPos.of(((LongTag) t).getAsLong()));
+				fragileBlocks.add(BlockPos.of(((LongTag) t).longValue()));
 		}
 	}
 
 	public static <T extends Contraption & CanLoadBigCannon> void readCannonLoaderData(T contraption, CompoundTag tag) {
 		Set<BlockPos> cannonColliders = contraption.createbigcannons$getCannonLoadingColliders();
 		cannonColliders.clear();
-		for (Tag t : tag.getList("createbigcannons:cannon_loading_colliders", Tag.TAG_LONG)) {
+		for (Tag t : tag.getListOrEmpty("createbigcannons:cannon_loading_colliders")) {
 			if (t.getType() == LongTag.TYPE)
-				cannonColliders.add(BlockPos.of(((LongTag) t).getAsLong()));
+				cannonColliders.add(BlockPos.of(((LongTag) t).longValue()));
 		}
 	}
 
@@ -642,7 +642,8 @@ public class ContraptionRemix {
 
 			cbe.cannonBehavior().removeBlock();
 			cbe.cannonBehavior().blockEntity.notifyUpdate();
-			innerState.onRemove(level, pos, Blocks.AIR.defaultBlockState(), isMoving);
+			if (level instanceof net.minecraft.server.level.ServerLevel slevel)
+				innerState.affectNeighborsAfterRemoval(slevel, pos, isMoving);
 			SoundType soundtype = innerState.getSoundType();
 			level.playSound(null, pos, soundtype.getBreakSound(), SoundSource.BLOCKS, (soundtype.getVolume() + 1.0F) / 2.0F, soundtype.getPitch() * 0.8F);
 		}
@@ -695,7 +696,8 @@ public class ContraptionRemix {
 		StructureBlockInfo info = cbe.cannonBehavior().block();
 		cbe.cannonBehavior().removeBlock();
 		cbe.cannonBehavior().blockEntity.notifyUpdate();
-		info.state().onRemove(level, pos, Blocks.AIR.defaultBlockState(), false);
+		if (level instanceof net.minecraft.server.level.ServerLevel slevel)
+			info.state().affectNeighborsAfterRemoval(slevel, pos, false);
 		if (drops) Block.dropResources(info.state(), level, pos, null, null, ItemStack.EMPTY);
 		SoundType soundtype = info.state().getSoundType();
 		level.playSound(null, pos, soundtype.getBreakSound(), SoundSource.BLOCKS, (soundtype.getVolume() + 1.0F) / 2.0F, soundtype.getPitch() * 0.8F);

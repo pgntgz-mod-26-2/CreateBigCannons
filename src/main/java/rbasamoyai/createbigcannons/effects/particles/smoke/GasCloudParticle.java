@@ -29,7 +29,7 @@ public class GasCloudParticle extends SmokeShellSmokeParticle {
 		}
 
 		@Override
-		public Particle createParticle(GasCloudParticleData data, ClientLevel level, double x, double y, double z, double dx, double dy, double dz) {
+		public Particle createParticle(GasCloudParticleData data, ClientLevel level, double x, double y, double z, double dx, double dy, double dz, net.minecraft.util.RandomSource random) {
 			return new GasCloudParticle(level, x, y, z, dx, dy, dz, data.scale(), data.color(), this.sprites);
 		}
 	}

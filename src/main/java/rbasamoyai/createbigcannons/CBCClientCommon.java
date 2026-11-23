@@ -16,20 +16,20 @@ import com.mojang.blaze3d.platform.InputConstants;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.simibubi.create.AllDataComponents;
 
-import dev.engine_room.flywheel.lib.model.baked.PartialModel;
-import net.createmod.ponder.foundation.PonderIndex;
+import dev.engine_room.create_flywheel.lib.model.baked.PartialModel;
+import net.createmod.ponder.api.client.PonderIndex;
 import net.minecraft.client.Camera;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.ParticleStatus;
-import net.minecraft.client.gui.LayeredDraw;
+import net.minecraft.server.level.ParticleStatus;
 import net.minecraft.client.particle.ParticleEngine;
+import net.neoforged.neoforge.client.gui.GuiLayer;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.client.resources.sounds.SoundInstance;
 import net.minecraft.core.Direction;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.resources.PreparableReloadListener;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.util.Mth;
@@ -91,10 +91,10 @@ public class CBCClientCommon {
 		return Minecraft.getInstance().options.particles().get();
 	}
 
-	public static void onRegisterParticleFactories(Minecraft mc, ParticleEngine engine) {
+	public static void onRegisterParticleFactories(Minecraft mc, net.neoforged.neoforge.client.event.RegisterParticleProvidersEvent event) {
 		if (PARTICLES_REGISTERED)
 			return;
-		CBCParticleTypes.registerFactories();
+		rbasamoyai.createbigcannons.effects.particles.CBCParticleClientFactories.register(event);
 		DefaultParticleModifiers.register();
 		PARTICLES_REGISTERED = true;
 	}
@@ -103,29 +103,6 @@ public class CBCClientCommon {
         PonderIndex.addPlugin(new CBCPonderPlugin());
 
 		CBCBlockPartials.resolveDeferredModels();
-
-		IndexPlatform.registerClampedItemProperty(CBCItems.PARTIALLY_FORMED_AUTOCANNON_CARTRIDGE.get(), CreateBigCannons.resource("formed"), (stack, level, player, a) -> {
-			return stack.has(AllDataComponents.SEQUENCED_ASSEMBLY) ? stack.get(AllDataComponents.SEQUENCED_ASSEMBLY).step() - 1 : 0;
-		});
-
-		IndexPlatform.registerClampedItemProperty(CBCItems.PARTIALLY_FORMED_BIG_CARTRIDGE.get(), CreateBigCannons.resource("formed"), (stack, level, player, a) -> {
-            return stack.has(AllDataComponents.SEQUENCED_ASSEMBLY) ? stack.get(AllDataComponents.SEQUENCED_ASSEMBLY).step() - 1 : 0;
-		});
-
-		IndexPlatform.registerClampedItemProperty(CBCBlocks.BIG_CARTRIDGE.get().asItem(), CreateBigCannons.resource("big_cartridge_filled"),
-			(stack, level, player, a) -> {
-				return BigCartridgeBlockItem.getPower(stack);
-			});
-
-		IndexPlatform.registerGenericClampedItemProperty(CreateBigCannons.resource("fuze_state"), (stack, level, player, a) -> {
-			if (!(stack.getItem() instanceof FuzedProjectileBlockItem fuzedItem) || !(fuzedItem.getBlock() instanceof FuzedProjectileBlock<?, ?> fuzedBlock))
-				return 0;
-            ItemContainerContents items = stack.getOrDefault(CBCDataComponents.FUZE, ItemContainerContents.EMPTY);
-            ItemStack fuze = items.copyOne();
-			if (fuze.isEmpty())
-				return 0;
-			return fuzedBlock.isBaseFuze() ? 2 : 1;
-		});
 
 		RPLScreenShakeHandlerClient.registerModScreenShakeHandler(CreateBigCannons.SCREEN_SHAKE_HANDLER_ID, new CBCScreenShakeHandler());
 	}
@@ -137,7 +114,7 @@ public class CBCClientCommon {
 		KEYS.add(FIRE_CONTROLLED_CANNON);
 	}
 
-	public static void registerOverlays(String type, BiConsumer<String, LayeredDraw.Layer> cons) {
+	public static void registerOverlays(String type, BiConsumer<String, GuiLayer> cons) {
 		if (type.equals("hotbar")) {
 			cons.accept("entity_goggles_overlay", EntityGoggleOverlayRenderer::renderOverlay);
 		}
@@ -151,10 +128,10 @@ public class CBCClientCommon {
 
         boolean isFiring = CBCClientCommon.FIRE_CONTROLLED_CANNON.isDown();
 		if (mc.player.getRootVehicle() instanceof CannonCarriageEntity carriage) {
-			net.minecraft.client.player.Input input = mc.player.input;
+			net.minecraft.client.player.ClientInput input = mc.player.input;
 			boolean isPitching = CBCClientCommon.PITCH_MODE.isDown();
-			carriage.setInput(input.left, input.right, input.up, input.down, isPitching);
-			mc.player.handsBusy |= input.left | input.right | input.up | input.down | isFiring;
+			carriage.setInput(input.keyPresses.left(), input.keyPresses.right(), input.keyPresses.forward(), input.keyPresses.backward(), isPitching);
+			mc.player.handsBusy |= input.keyPresses.left() | input.keyPresses.right() | input.keyPresses.forward() | input.keyPresses.backward() | isFiring;
 		}
         if (mc.player.getVehicle() instanceof PitchOrientedContraptionEntity) {
             mc.player.handsBusy = true;
@@ -171,7 +148,7 @@ public class CBCClientCommon {
 
 	public static boolean onClickMouse(KeyMapping mapping) {
 		Minecraft mc = Minecraft.getInstance();
-		if (mc.screen != null) return false;
+		if (mc.gui.screen() != null) return false;
 
 		boolean isUse = mc.options.keyUse.same(mapping);
 		if (isUse) {
@@ -253,7 +230,7 @@ public class CBCClientCommon {
 			: CBCBlockPartials.STEEL_SCREW_LOCK;
 	}
 
-	public static void onTextureAtlasStitchPre(Consumer<ResourceLocation> cons) {
+	public static void onTextureAtlasStitchPre(Consumer<Identifier> cons) {
 		cons.accept(CreateBigCannons.resource("item/tracer_slot"));
 	}
 
@@ -262,7 +239,7 @@ public class CBCClientCommon {
 		Minecraft mc = Minecraft.getInstance();
 		LocalPlayer player = mc.player;
 
-		if (player != null && camera.getEntity() == player && player.getVehicle() instanceof PitchOrientedContraptionEntity poce && poce.getSeatPos(player) != null) {
+		if (player != null && camera.entity() == player && player.getVehicle() instanceof PitchOrientedContraptionEntity poce && poce.getSeatPos(player) != null) {
 			Direction dir = poce.getInitialOrientation();
             if (dir.getAxis().isHorizontal()) {
                 boolean flag = (dir.getAxisDirection() == Direction.AxisDirection.POSITIVE) == (dir.getAxis() == Direction.Axis.X);
@@ -295,13 +272,13 @@ public class CBCClientCommon {
 	public static void playCustomSound(BlockHitEffect.HitSound sound, Level level, double x, double y, double z, double dx,
 									   double dy, double dz, ProjectileHitEffect projectileEffect) {
 		float basePitch = Mth.clamp(projectileEffect.getPitch(sound.basePitch()), 0, 2);
-		float pitch = Mth.clamp(basePitch + level.random.nextFloat() * sound.pitchVariation(), 0, 2);
+		float pitch = Mth.clamp(basePitch + level.getRandom().nextFloat() * sound.pitchVariation(), 0, 2);
 		Minecraft minecraft = Minecraft.getInstance();
 		minecraft.getSoundManager().play(new SimpleSoundInstance(sound.location(), sound.source(), projectileEffect.volume(),
 			pitch, level.getRandom(), false, 0, SoundInstance.Attenuation.LINEAR, x, y, z, false));
 	}
 
-	public static void registerClientReloadListeners(BiConsumer<PreparableReloadListener, ResourceLocation> cons) {
+	public static void registerClientReloadListeners(BiConsumer<PreparableReloadListener, Identifier> cons) {
 		cons.accept(BlockHitEffectsHandler.ReloadListener.BLOCKS_INSTANCE, CreateBigCannons.resource("block_hit_effects_block_handler"));
 		cons.accept(BlockHitEffectsHandler.ReloadListener.FLUIDS_INSTANCE, CreateBigCannons.resource("block_hit_effects_fluid_handler"));
 		cons.accept(ProjectileHitEffectsHandler.ReloadListener.INSTANCE, CreateBigCannons.resource("projectile_hit_effects_handler"));
@@ -311,7 +288,7 @@ public class CBCClientCommon {
 		Minecraft minecraft = Minecraft.getInstance();
 		if (minecraft.player == null || !playerTest.test(minecraft.player))
 			return;
-		minecraft.getSoundManager().play(new ShellFlyingSoundInstance(sound, minecraft.player.level().random, minecraft.player, projectile, radius));
+		minecraft.getSoundManager().play(new ShellFlyingSoundInstance(sound, minecraft.player.level().getRandom(), minecraft.player, projectile, radius));
 		projectile.setLocalSoundCooldown(-1);
 	}
 

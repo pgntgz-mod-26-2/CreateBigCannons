@@ -3,9 +3,10 @@ package rbasamoyai.createbigcannons.crafting.builtup;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.simibubi.create.foundation.blockEntity.renderer.SmartBlockEntityRenderer;
 
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.block.BlockRenderDispatcher;
+import net.createmod.catnip.api.client.render.CachedBuffers;
+import net.createmod.catnip.impl.client.render.MultiBufferSource;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.RenderShape;
 import net.minecraft.world.level.block.state.BlockState;
@@ -14,11 +15,8 @@ import net.minecraft.world.phys.Vec3;
 
 public class LayeredCannonBlockEntityRenderer extends SmartBlockEntityRenderer<LayeredBigCannonBlockEntity> {
 
-	private final BlockRenderDispatcher dispatcher;
-
 	public LayeredCannonBlockEntityRenderer(BlockEntityRendererProvider.Context context) {
 		super(context);
-		this.dispatcher = context.getBlockRenderDispatcher();
 	}
 
 	@Override
@@ -33,7 +31,7 @@ public class LayeredCannonBlockEntityRenderer extends SmartBlockEntityRenderer<L
 					state = state.setValue(BlockStateProperties.FACING, be.getBlockState().getValue(BlockStateProperties.FACING));
 				}
 
-				this.dispatcher.renderSingleBlock(state, ms, buffer, light, overlay);
+				CachedBuffers.block(state).light(light).renderInto(ms, buffer.getBuffer(RenderTypes.cutoutMovingBlock()));
 
 				ms.popPose();
 			}

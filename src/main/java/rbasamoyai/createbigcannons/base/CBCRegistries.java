@@ -18,17 +18,17 @@ public class CBCRegistries {
 
 	@SuppressWarnings("unchecked")
 	public static Registry<BlockRecipeSerializer<?>> blockRecipeSerializers() {
-		return (Registry<BlockRecipeSerializer<?>>) BuiltInRegistries.REGISTRY.get(BLOCK_RECIPE_SERIALIZERS.location());
+		return (Registry<BlockRecipeSerializer<?>>) BuiltInRegistries.REGISTRY.getValue(BLOCK_RECIPE_SERIALIZERS.identifier());
 	}
 
 	@SuppressWarnings("unchecked")
 	public static Registry<BlockRecipeType<?>> blockRecipeTypes() {
-		return (Registry<BlockRecipeType<?>>) BuiltInRegistries.REGISTRY.get(BLOCK_RECIPE_TYPES.location());
+		return (Registry<BlockRecipeType<?>>) BuiltInRegistries.REGISTRY.getValue(BLOCK_RECIPE_TYPES.identifier());
 	}
 
 	@SuppressWarnings("unchecked")
 	public static Registry<CannonCastShape> cannonCastShapes() {
-		return (Registry<CannonCastShape>) BuiltInRegistries.REGISTRY.get(CANNON_CAST_SHAPES.location());
+		return (Registry<CannonCastShape>) BuiltInRegistries.REGISTRY.getValue(CANNON_CAST_SHAPES.identifier());
 	}
 
 }

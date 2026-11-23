@@ -1,16 +1,19 @@
 package rbasamoyai.createbigcannons.remix;
 
+import java.util.ArrayList;
+import java.util.List;
+
 import javax.annotation.Nullable;
 
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.Explosion;
 import net.minecraft.world.level.ExplosionDamageCalculator;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.ServerExplosion;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.phys.Vec3;
@@ -33,7 +36,7 @@ public interface CustomExplosion {
 	void sendExplosionToClient(ServerPlayer player);
 	Explosion.BlockInteraction getBlockInteraction();
 
-	abstract class Impl extends Explosion implements CustomExplosion {
+	abstract class Impl extends ServerExplosion implements CustomExplosion {
 		protected final Level level;
 		protected final double x;
 		protected final double y;
@@ -42,12 +45,14 @@ public interface CustomExplosion {
         protected final float entitySize;
 		protected final BlockInteraction interaction;
         protected boolean canDamageTerrain = true;
+        protected final List<BlockPos> toBlow = new ArrayList<>();
 
 		public Impl(Level level, @Nullable Entity source, @Nullable DamageSource damageSource,
 					@Nullable ExplosionDamageCalculator calculator, double toBlowX, double toBlowY, double toBlowZ, float blockRadius,
 					float entityRadius, boolean fire, BlockInteraction interaction) {
-			super(level, source, damageSource, calculator, toBlowX, toBlowY, toBlowZ, blockRadius, fire, interaction,
-                ParticleTypes.EXPLOSION, ParticleTypes.EXPLOSION_EMITTER, SoundEvents.GENERIC_EXPLODE); // These last three arguments are unused.
+			super(level instanceof ServerLevel sl ? sl : null, source,
+					damageSource != null ? damageSource : (level instanceof ServerLevel ? null : level.damageSources().generic()),
+					calculator, new Vec3(toBlowX, toBlowY, toBlowZ), blockRadius, fire, interaction);
 			this.level = level;
 			this.x = toBlowX;
 			this.y = toBlowY;
@@ -58,7 +63,7 @@ public interface CustomExplosion {
 		}
 
 		public Impl(Level level, ClientboundCBCExplodePacket packet) {
-			super(level, null, packet.x(), packet.y(), packet.z(), packet.blockPower(), false, BlockInteraction.DESTROY, packet.toBlow());
+			super(null, null, level.damageSources().generic(), null, new Vec3(packet.x(), packet.y(), packet.z()), packet.blockPower(), false, BlockInteraction.DESTROY);
 			this.level = level;
 			this.x = packet.x();
 			this.y = packet.y();
@@ -66,6 +71,15 @@ public interface CustomExplosion {
 			this.blockSize = packet.blockPower();
             this.entitySize = packet.entityPower();
 			this.interaction = BlockInteraction.DESTROY;
+			this.toBlow.addAll(packet.toBlow());
+		}
+
+		public List<BlockPos> getToBlow() {
+			return this.toBlow;
+		}
+
+		public void clearToBlow() {
+			this.toBlow.clear();
 		}
 
         @Override
@@ -78,10 +92,8 @@ public interface CustomExplosion {
             return this.canDamageTerrain;
         }
 
-		@Override
 		public void finalizeExplosion(boolean spawnParticles) {
-			super.finalizeExplosion(false);
-
+			this.playLocalSound(this.level, this.x, this.y, this.z);
 			if (spawnParticles)
 				this.spawnParticles();
 		}
@@ -96,12 +108,12 @@ public interface CustomExplosion {
 
     class CustomDamageCalculator extends ExplosionDamageCalculator {
         @Override
-        public float getEntityDamageAmount(Explosion explosion, Entity entity) {
+        public float getEntityDamageAmount(Explosion explosion, Entity entity, float exposure) {
             float f = explosion instanceof CustomExplosion customExplosion ? customExplosion.getEntityRadius() : explosion.radius();
             f *= 2;
             Vec3 vec3 = explosion.center();
             double d0 = Math.sqrt(entity.distanceToSqr(vec3)) / (double)f;
-            double d1 = (1.0 - d0) * (double)Explosion.getSeenPercent(vec3, entity);
+            double d1 = (1.0 - d0) * (double)exposure;
             return (float)((d1 * d1 + d1) / 2.0 * 7.0 * (double)f + 1.0);
         }
     }

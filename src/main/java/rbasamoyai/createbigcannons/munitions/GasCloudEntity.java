@@ -73,7 +73,7 @@ public class GasCloudEntity extends SmokeEmitterEntity {
 	@Override
 	public void tick() {
 		super.tick();
-		if (!this.level().isClientSide && this.age >= this.waitTime && this.canDoStuff()) {
+		if (!this.level().isClientSide() && this.age >= this.waitTime && this.canDoStuff()) {
 			// Adapted from AreaEffectCloud
 			this.victims.entrySet().removeIf(entry -> this.tickCount >= entry.getValue());
 			List<MobEffectInstance> toApply = new ArrayList<>();
@@ -99,8 +99,9 @@ public class GasCloudEntity extends SmokeEmitterEntity {
 						continue;
 					this.victims.put(target, this.tickCount + this.reapplicationDelay);
 					for (MobEffectInstance appliedEffect : toApply) {
-						if (appliedEffect.getEffect().value().isInstantenous()) {
-							appliedEffect.getEffect().value().applyInstantenousEffect(this, null, target, appliedEffect.getAmplifier(), 0.5);
+						if (appliedEffect.getEffect().value().isInstantaneous()) {
+							if (this.level() instanceof net.minecraft.server.level.ServerLevel slevel)
+								appliedEffect.getEffect().value().applyInstantaneousEffect(slevel, this, null, target, appliedEffect.getAmplifier(), 0.5);
 						} else {
 							target.addEffect(new MobEffectInstance(appliedEffect), this);
 						}
@@ -137,40 +138,32 @@ public class GasCloudEntity extends SmokeEmitterEntity {
         List<MobEffectInstance> effects = new ArrayList<>();
         effects.addAll(this.potionContents.customEffects());
         effects.addAll(otherGas.potionContents.customEffects());
-        this.potionContents = new PotionContents(potionOp, this.potionContents.customColor(), effects);
+        this.potionContents = new PotionContents(potionOp, this.potionContents.customColor(), effects, this.potionContents.customName());
 	}
 
 	@Override
-	protected void addAdditionalSaveData(CompoundTag tag) {
+	protected void addAdditionalSaveData(net.minecraft.world.level.storage.ValueOutput output) {
 		// Adapted from AreaEffectCloud
-		super.addAdditionalSaveData(tag);
-		tag.putInt("WaitTime", this.waitTime);
-		tag.putInt("ReapplicationDelay", this.reapplicationDelay);
+		super.addAdditionalSaveData(output);
+		output.putInt("WaitTime", this.waitTime);
+		output.putInt("ReapplicationDelay", this.reapplicationDelay);
 		if (this.fixedColor)
-			tag.putInt("Color", this.getColor());
+			output.putInt("Color", this.getColor());
 
-        RegistryOps<Tag> registryOps = this.registryAccess().createSerializationContext(NbtOps.INSTANCE);
         if (!this.potionContents.equals(PotionContents.EMPTY)) {
-            Tag potionTag = PotionContents.CODEC.encodeStart(registryOps, this.potionContents).getOrThrow();
-            tag.put("potion_contents", potionTag);
+            output.store("potion_contents", PotionContents.CODEC, this.potionContents);
         }
 	}
 
 	@Override
-	protected void readAdditionalSaveData(CompoundTag tag) {
+	protected void readAdditionalSaveData(net.minecraft.world.level.storage.ValueInput input) {
 		// Adapted from AreaEffectCloud
-		super.readAdditionalSaveData(tag);
-		this.waitTime = tag.getInt("WaitTime");
-		this.reapplicationDelay = tag.getInt("ReapplicationDelay");
-		if (tag.contains("Color", Tag.TAG_ANY_NUMERIC))
-			this.setFixedColor(tag.getInt("Color"));
+		super.readAdditionalSaveData(input);
+		this.waitTime = input.getIntOr("WaitTime", 0);
+		this.reapplicationDelay = input.getIntOr("ReapplicationDelay", 0);
+		input.getInt("Color").ifPresent(this::setFixedColor);
 
-        RegistryOps<Tag> registryOps = this.registryAccess().createSerializationContext(NbtOps.INSTANCE);
-		if (tag.contains("potion_contents", Tag.TAG_COMPOUND))
-            PotionContents.CODEC
-                .parse(registryOps, tag.get("potion_contents"))
-                .resultOrPartial(string -> CreateBigCannons.LOGGER.warn("Failed to parse area effect cloud potions: '{}'", string))
-                .ifPresent(this::setPotionContents);
+		input.read("potion_contents", PotionContents.CODEC).ifPresent(this::setPotionContents);
 	}
 
 	@Override

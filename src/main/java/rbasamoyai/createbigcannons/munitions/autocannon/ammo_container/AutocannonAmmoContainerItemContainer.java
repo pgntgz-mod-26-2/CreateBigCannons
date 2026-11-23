@@ -60,13 +60,15 @@ public class AutocannonAmmoContainerItemContainer implements IAutocannonAmmoCont
 	}
 
 	@Override
-	public void startOpen(Player player) {
-		player.level().playSound(player, player.blockPosition(), SoundEvents.IRON_TRAPDOOR_OPEN, SoundSource.PLAYERS, 0.5F, player.level().getRandom().nextFloat() * 0.1F + 0.9F);
+	public void startOpen(net.minecraft.world.entity.ContainerUser user) {
+		if (user instanceof Player player)
+			player.level().playSound(player, player.blockPosition(), SoundEvents.IRON_TRAPDOOR_OPEN, SoundSource.PLAYERS, 0.5F, player.level().getRandom().nextFloat() * 0.1F + 0.9F);
 	}
 
 	@Override
-	public void stopOpen(Player player) {
-		player.level().playSound(player, player.blockPosition(), SoundEvents.IRON_TRAPDOOR_CLOSE, SoundSource.PLAYERS, 0.5F, player.level().getRandom().nextFloat() * 0.1F + 0.9F);
+	public void stopOpen(net.minecraft.world.entity.ContainerUser user) {
+		if (user instanceof Player player)
+			player.level().playSound(player, player.blockPosition(), SoundEvents.IRON_TRAPDOOR_CLOSE, SoundSource.PLAYERS, 0.5F, player.level().getRandom().nextFloat() * 0.1F + 0.9F);
 	}
 
 }

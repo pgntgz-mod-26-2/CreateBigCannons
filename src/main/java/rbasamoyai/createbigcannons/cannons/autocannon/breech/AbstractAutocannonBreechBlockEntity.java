@@ -87,12 +87,12 @@ public abstract class AbstractAutocannonBreechBlockEntity extends AutocannonBloc
 	public void tickFromContraption(Level level, PitchOrientedContraptionEntity poce, BlockPos localPos) {
 		super.tickFromContraption(level, poce, localPos);
 		this.allTick(level);
-		if (!level.isClientSide && this.updateInstance) {
+		if (!level.isClientSide() && this.updateInstance) {
 			this.updateInstance = false;
 			Contraption contraption = poce.getContraption();
 			writeAndSyncSingleBlockData(this, contraption.getBlocks().get(localPos), poce, contraption);
 		}
-        if (level.isClientSide && poce.getContraption().getBlockEntityClientSide(localPos) instanceof AbstractAutocannonBreechBlockEntity cbe) {
+        if (level.isClientSide() && poce.getContraption().getBlockEntityClientSide(localPos) instanceof AbstractAutocannonBreechBlockEntity cbe) {
             cbe.allTick(level);
         }
 	}
@@ -143,18 +143,19 @@ public abstract class AbstractAutocannonBreechBlockEntity extends AutocannonBloc
 	@Override
 	protected void read(CompoundTag tag, HolderLookup.Provider registry, boolean clientPacket) {
 		super.read(tag, registry, clientPacket);
-		this.fireRate = tag.getInt("FiringRate");
-		this.firingCooldown = tag.getInt("Cooldown");
-		this.animateTicks = tag.getInt("AnimateTicks");
-		this.outputBuffer = tag.contains("Output") ? ItemStack.parseOptional(registry, tag.getCompound("Output")) : ItemStack.EMPTY;
-		this.seat = DyeColor.byName(tag.getString("Seat"), null);
+		this.fireRate = tag.getIntOr("FiringRate", 0);
+		this.firingCooldown = tag.getIntOr("Cooldown", 0);
+		this.animateTicks = tag.getIntOr("AnimateTicks", 0);
+		var ops = registry.createSerializationContext(net.minecraft.nbt.NbtOps.INSTANCE);
+		this.outputBuffer = tag.contains("Output") ? ItemStack.OPTIONAL_CODEC.parse(ops, tag.getCompoundOrEmpty("Output")).result().orElse(ItemStack.EMPTY) : ItemStack.EMPTY;
+		this.seat = DyeColor.byName(tag.getStringOr("Seat", ""), null);
 
 		this.inputBuffer.clear();
-		ListTag inputTag = tag.getList("Input", Tag.TAG_COMPOUND);
+		ListTag inputTag = tag.getListOrEmpty("Input");
 		for (int i = 0; i < inputTag.size(); ++i) {
-			this.inputBuffer.add(ItemStack.parseOptional(registry, inputTag.getCompound(i)));
+			this.inputBuffer.add(ItemStack.OPTIONAL_CODEC.parse(ops, inputTag.getCompoundOrEmpty(i)).result().orElse(ItemStack.EMPTY));
 		}
-		this.magazine = tag.contains("Magazine") ? ItemStack.parseOptional(registry, tag.getCompound("Magazine")) : ItemStack.EMPTY;
+		this.magazine = tag.contains("Magazine") ? ItemStack.OPTIONAL_CODEC.parse(ops, tag.getCompoundOrEmpty("Magazine")).result().orElse(ItemStack.EMPTY) : ItemStack.EMPTY;
 
 		if (!clientPacket) return;
 		this.updateInstance = tag.contains("UpdateInstance");
@@ -166,15 +167,16 @@ public abstract class AbstractAutocannonBreechBlockEntity extends AutocannonBloc
 		tag.putInt("FiringRate", this.fireRate);
 		tag.putInt("Cooldown", this.firingCooldown);
 		tag.putInt("AnimateTicks", this.animateTicks);
-		if (this.outputBuffer != null) tag.put("Output", this.outputBuffer.saveOptional(registry));
+		var ops = registry.createSerializationContext(net.minecraft.nbt.NbtOps.INSTANCE);
+		if (this.outputBuffer != null) tag.put("Output", ItemStack.OPTIONAL_CODEC.encodeStart(ops, this.outputBuffer).result().orElseGet(CompoundTag::new));
 		if (this.seat != null) tag.putString("Seat", this.seat.getSerializedName());
 
 		if (!this.inputBuffer.isEmpty()) {
 			tag.put("Input", this.inputBuffer.stream()
-					.map(s -> s.saveOptional(registry))
+					.map(s -> ItemStack.OPTIONAL_CODEC.encodeStart(ops, s).result().orElseGet(CompoundTag::new))
 					.collect(Collectors.toCollection(ListTag::new)));
 		}
-		if (this.magazine != null && !this.magazine.isEmpty()) tag.put("Magazine", this.magazine.save(registry));
+		if (this.magazine != null && !this.magazine.isEmpty()) tag.put("Magazine", ItemStack.CODEC.encodeStart(ops, this.magazine).result().orElseGet(CompoundTag::new));
 
 		if (!clientPacket) return;
 		if (this.updateInstance) tag.putBoolean("UpdateInstance", true);

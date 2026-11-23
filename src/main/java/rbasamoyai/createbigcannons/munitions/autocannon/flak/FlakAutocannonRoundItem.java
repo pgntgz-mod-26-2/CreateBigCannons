@@ -32,7 +32,7 @@ public class FlakAutocannonRoundItem extends AutocannonRoundItem implements Fuze
 
 	@Override
 	public AbstractAutocannonProjectile getAutocannonProjectile(ItemStack stack, Level level) {
-		FlakAutocannonProjectile projectile = CBCEntityTypes.FLAK_AUTOCANNON.create(level);
+		FlakAutocannonProjectile projectile = CBCEntityTypes.FLAK_AUTOCANNON.get().create(level, net.minecraft.world.entity.EntitySpawnReason.TRIGGERED);
 		if (stack.has(CBCDataComponents.FUZE)) {
             ItemContainerContents items = stack.getOrDefault(CBCDataComponents.FUZE, ItemContainerContents.EMPTY);
             ItemStack fuze = items.copyOne();
@@ -42,23 +42,25 @@ public class FlakAutocannonRoundItem extends AutocannonRoundItem implements Fuze
 	}
 
 	@Override
-	public void appendHoverText(ItemStack stack, TooltipContext ctx, List<Component> tooltip, TooltipFlag flag) {
-		super.appendHoverText(stack, ctx, tooltip, flag);
+	public void appendHoverText(ItemStack stack, TooltipContext ctx, net.minecraft.world.item.component.TooltipDisplay display, java.util.function.Consumer<Component> tooltipAdder, TooltipFlag flag) {
+		super.appendHoverText(stack, ctx, display, tooltipAdder, flag);
+		java.util.List<Component> tooltip = new java.util.ArrayList<>();
         ItemContainerContents items = stack.getOrDefault(CBCDataComponents.FUZE, ItemContainerContents.EMPTY);
         ItemStack fuze = items.copyOne();
 		if (!fuze.isEmpty()) {
-			CreateLang.builder("block")
+			tooltip.add(CreateLang.builder("block")
 				.translate(CreateBigCannons.MOD_ID + ".shell.tooltip.fuze")
 				.add(Component.literal(" "))
 				.add(fuze.getDisplayName().copy())
-				.addTo(tooltip);
+				.component());
 			if (fuze.getItem() instanceof FuzeItem) {
 				List<Component> subTooltip = new ArrayList<>();
-				fuze.getItem().appendHoverText(fuze, ctx, subTooltip, flag);
+				fuze.getItem().appendHoverText(fuze, ctx, display, subTooltip::add, flag);
 				subTooltip.replaceAll(sibling -> Component.literal("  ").append(sibling).withStyle(ChatFormatting.GRAY));
 				tooltip.addAll(subTooltip);
 			}
 		}
+		tooltip.forEach(tooltipAdder);
 	}
 
 	@Nonnull

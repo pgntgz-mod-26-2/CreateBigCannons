@@ -32,7 +32,7 @@ public class FinishedCannonCastBlock extends Block implements IBE<FinishedCannon
 	}
 
 	@Override
-	public boolean propagatesSkylightDown(BlockState state, BlockGetter blockGetter, BlockPos pos) {
+	public boolean propagatesSkylightDown(BlockState state) {
 		return false;
 	}
 
@@ -43,7 +43,7 @@ public class FinishedCannonCastBlock extends Block implements IBE<FinishedCannon
 
 	@Override
 	public RenderShape getRenderShape(BlockState state) {
-		return RenderShape.ENTITYBLOCK_ANIMATED;
+		return RenderShape.INVISIBLE;
 	}
 
 	@Override
@@ -56,26 +56,26 @@ public class FinishedCannonCastBlock extends Block implements IBE<FinishedCannon
 		return CBCBlockEntities.FINISHED_CANNON_CAST.get();
 	}
 
-	@SuppressWarnings("deprecation")
 	@Override
-	public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean isMoving) {
+	protected void affectNeighborsAfterRemoval(BlockState state, net.minecraft.server.level.ServerLevel level, BlockPos pos, boolean isMoving) {
+		BlockState newState = level.getBlockState(pos);
 		if (state.hasBlockEntity() && (state.getBlock() != newState.getBlock() || !newState.hasBlockEntity())) {
 			this.withBlockEntityDo(level, pos, FinishedCannonCastBlockEntity::removeCast);
 		}
-		super.onRemove(state, level, pos, newState, isMoving);
+		super.affectNeighborsAfterRemoval(state, level, pos, isMoving);
 	}
 
 	@Override
-	public ItemStack getCloneItemStack(LevelReader level, BlockPos pos, BlockState state) {
+	public ItemStack getCloneItemStack(LevelReader level, BlockPos pos, BlockState state, boolean includeData) {
 		return CBCBlocks.CASTING_SAND.asStack();
 	}
 
 	@Override
 	public InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult result) {
-		if (!level.isClientSide) {
+		if (!level.isClientSide()) {
 			this.withBlockEntityDo(level, result.getBlockPos(), FinishedCannonCastBlockEntity::removeCast);
 		}
-		return InteractionResult.sidedSuccess(level.isClientSide);
+		return InteractionResult.SUCCESS;
 	}
 
 	@Override
@@ -84,7 +84,7 @@ public class FinishedCannonCastBlock extends Block implements IBE<FinishedCannon
 	}
 
 	@Override
-	public int getAnalogOutputSignal(BlockState state, Level level, BlockPos pos) {
+	public int getAnalogOutputSignal(BlockState state, Level level, BlockPos pos, net.minecraft.core.Direction direction) {
 		return 15;
 	}
 

@@ -5,14 +5,11 @@ import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import com.simibubi.create.foundation.particle.ICustomParticleDataWithSprite;
 
-import net.minecraft.client.particle.ParticleEngine.SpriteParticleRegistration;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleType;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
 import rbasamoyai.createbigcannons.index.CBCParticleTypes;
 
 public class SmokeShellSmokeParticleData implements ParticleOptions, ICustomParticleDataWithSprite<SmokeShellSmokeParticleData> {
@@ -53,12 +50,6 @@ public class SmokeShellSmokeParticleData implements ParticleOptions, ICustomPart
 
     @Override
     public StreamCodec<? super RegistryFriendlyByteBuf, SmokeShellSmokeParticleData> getStreamCodec() { return STREAM_CODEC; }
-
-    @OnlyIn(Dist.CLIENT)
-	@Override
-	public SpriteParticleRegistration<SmokeShellSmokeParticleData> getMetaFactory() {
-		return SmokeShellSmokeParticle.Provider::new;
-	}
 
 }
 

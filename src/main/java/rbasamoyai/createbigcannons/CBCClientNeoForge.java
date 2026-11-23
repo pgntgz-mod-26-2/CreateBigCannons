@@ -1,12 +1,9 @@
 package rbasamoyai.createbigcannons;
 
-import java.io.IOException;
-
-import net.createmod.catnip.config.ui.BaseConfigScreen;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.LayeredDraw;
-import net.minecraft.client.renderer.ShaderInstance;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.client.renderer.block.FluidModel;
+import net.minecraft.client.resources.model.sprite.Material;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.LevelAccessor;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.IEventBus;
@@ -15,25 +12,27 @@ import net.neoforged.fml.ModList;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
 import net.neoforged.fml.event.lifecycle.FMLLoadCompleteEvent;
+import net.neoforged.neoforge.client.event.AddClientReloadListenersEvent;
 import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.ComputeFovModifierEvent;
 import net.neoforged.neoforge.client.event.InputEvent;
-import net.neoforged.neoforge.client.event.RegisterClientReloadListenersEvent;
+import net.neoforged.neoforge.client.event.RegisterFluidModelsEvent;
 import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
 import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
 import net.neoforged.neoforge.client.event.RegisterParticleProvidersEvent;
-import net.neoforged.neoforge.client.event.RegisterShadersEvent;
 import net.neoforged.neoforge.client.event.RenderPlayerEvent;
 import net.neoforged.neoforge.client.event.ViewportEvent;
+import net.neoforged.neoforge.client.fluid.FluidTintSource;
+import net.neoforged.neoforge.client.gui.ConfigurationScreen;
+import net.neoforged.neoforge.client.gui.GuiLayer;
 import net.neoforged.neoforge.client.gui.IConfigScreenFactory;
 import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.level.LevelEvent;
-import rbasamoyai.createbigcannons.compat.curios.CBCCuriosRenderers;
 import rbasamoyai.createbigcannons.index.CBCBlockPartials;
-import rbasamoyai.createbigcannons.index.CBCRenderTypes;
+import rbasamoyai.createbigcannons.index.CBCFluids;
 
 @Mod(value = CreateBigCannons.MOD_ID, dist = Dist.CLIENT)
 public class CBCClientNeoForge {
@@ -47,7 +46,7 @@ public class CBCClientNeoForge {
 		modEventBus.addListener(CBCClientNeoForge::onLoadComplete);
 		modEventBus.addListener(CBCClientNeoForge::onRegisterClientReloadListeners);
 		modEventBus.addListener(CBCClientNeoForge::onRegisterGuiOverlays);
-		modEventBus.addListener(CBCClientNeoForge::onRegisterShaders);
+		modEventBus.addListener(CBCClientNeoForge::onRegisterFluidModels);
 
         IEventBus forgeEventBus = NeoForge.EVENT_BUS;
 		forgeEventBus.addListener(CBCClientNeoForge::onClientGameTick);
@@ -62,17 +61,16 @@ public class CBCClientNeoForge {
 		forgeEventBus.addListener(CBCClientNeoForge::onPlayerLogIn);
 		forgeEventBus.addListener(CBCClientNeoForge::onPlayerChangeDimension);
 
-		CBCModsNeoForge.CURIOS.executeIfInstalled(() -> () -> CBCCuriosRenderers.register(modEventBus, forgeEventBus));
 	}
 
     // TODO c6 playtest
-	private static void wrapOverlay(String id, LayeredDraw.Layer layer, ResourceLocation renderOver, RegisterGuiLayersEvent evt) {
+	private static void wrapOverlay(String id, GuiLayer layer, Identifier renderOver, RegisterGuiLayersEvent evt) {
 		evt.registerAbove(renderOver, CreateBigCannons.resource(id), layer);
 	}
 
 	public static void onRegisterParticleFactories(RegisterParticleProvidersEvent event) {
 		Minecraft mc = Minecraft.getInstance();
-		CBCClientCommon.onRegisterParticleFactories(mc, mc.particleEngine);
+		CBCClientCommon.onRegisterParticleFactories(mc, event);
 	}
 
 	public static void onClientSetup(FMLClientSetupEvent event) {
@@ -81,6 +79,23 @@ public class CBCClientNeoForge {
 
 	public static void onRegisterKeyMappings(RegisterKeyMappingsEvent event) {
 		CBCClientCommon.registerKeyMappings(event::register);
+	}
+
+	public static void onRegisterFluidModels(RegisterFluidModelsEvent event) {
+		registerMoltenFluidModel(event, "molten_cast_iron", CBCFluids.MOLTEN_CAST_IRON.get());
+		registerMoltenFluidModel(event, "molten_bronze", CBCFluids.MOLTEN_BRONZE.get());
+		registerMoltenFluidModel(event, "molten_steel", CBCFluids.MOLTEN_STEEL.get());
+		registerMoltenFluidModel(event, "molten_nethersteel", CBCFluids.MOLTEN_NETHERSTEEL.get());
+	}
+
+	private static void registerMoltenFluidModel(RegisterFluidModelsEvent event, String name,
+			net.neoforged.neoforge.fluids.BaseFlowingFluid flowing) {
+		FluidModel.Unbaked model = new FluidModel.Unbaked(
+				new Material(CreateBigCannons.resource("fluid/" + name + "_still")),
+				new Material(CreateBigCannons.resource("fluid/" + name + "_flow")),
+				null,
+				(FluidTintSource) null);
+		event.register(model, flowing.getSource(), flowing);
 	}
 
 	public static void onClientGameTick(ClientTickEvent.Pre evt) { // TODO c6 playtest, see if Pre or Post
@@ -102,11 +117,11 @@ public class CBCClientNeoForge {
 	}
 
 	public static void onPlayerRenderPre(RenderPlayerEvent.Pre evt) {
-		CBCClientCommon.onPlayerRenderPre(evt.getPoseStack(), evt.getEntity(), evt.getPartialTick());
+		// TODO 26.2: RenderPlayerEvent no longer exposes Player entity directly (uses AvatarRenderState)
 	}
 
     public static void onPlayerRenderPost(RenderPlayerEvent.Post evt) {
-        CBCClientCommon.onPlayerRenderPost(evt.getPoseStack(), evt.getEntity(), evt.getPartialTick());
+        // TODO 26.2: RenderPlayerEvent no longer exposes Player entity directly (uses AvatarRenderState)
     }
 
 	public static void onSetupCamera(ViewportEvent.ComputeCameraAngles evt) {
@@ -136,24 +151,16 @@ public class CBCClientNeoForge {
 		ModContainer container = ModList.get()
 			.getModContainerById(CreateBigCannons.MOD_ID)
 			.orElseThrow(() -> new IllegalStateException("CBC mod container missing on LoadComplete"));
-        container.registerExtensionPoint(IConfigScreenFactory.class, (modctr, screen) -> new BaseConfigScreen(screen, CreateBigCannons.MOD_ID));
+        container.registerExtensionPoint(IConfigScreenFactory.class, ConfigurationScreen::new);
 	}
 
-	public static void onRegisterClientReloadListeners(RegisterClientReloadListenersEvent evt) {
-		CBCClientCommon.registerClientReloadListeners((listener, id) -> evt.registerReloadListener(listener));
+	public static void onRegisterClientReloadListeners(AddClientReloadListenersEvent evt) {
+		CBCClientCommon.registerClientReloadListeners((listener, id) -> evt.addListener(id, listener));
 	}
 
 	public static void onRegisterGuiOverlays(RegisterGuiLayersEvent evt) {
 		CBCClientCommon.registerOverlays("hotbar", (id, overlay) -> wrapOverlay(id, overlay, VanillaGuiLayers.HOTBAR, evt));
 		CBCClientCommon.registerOverlays("helmet", (id, overlay) -> wrapOverlay(id, overlay, VanillaGuiLayers.CAMERA_OVERLAYS, evt));
-	}
-
-	public static void onRegisterShaders(RegisterShadersEvent evt) {
-		try {
-			CBCRenderTypes.registerAllShaders(evt::registerShader, ShaderInstance::new, evt.getResourceProvider());
-		} catch (IOException e) {
-			throw new RuntimeException("Failed to reload Create Big Cannons shaders: ", e);
-		}
 	}
 
 }

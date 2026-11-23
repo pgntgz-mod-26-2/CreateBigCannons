@@ -7,43 +7,62 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
 
-import net.minecraft.client.renderer.LightTexture;
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.culling.Frustum;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
+import net.minecraft.client.renderer.entity.state.EntityRenderState;
+import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
+import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.BlockPos;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.phys.Vec3;
 import rbasamoyai.createbigcannons.CreateBigCannons;
 import rbasamoyai.createbigcannons.config.CBCConfigs;
 import rbasamoyai.createbigcannons.utils.CBCUtils;
 
-public class AutocannonProjectileRenderer<T extends AbstractAutocannonProjectile> extends EntityRenderer<T> {
+public class AutocannonProjectileRenderer<T extends AbstractAutocannonProjectile> extends EntityRenderer<T, AutocannonProjectileRenderer.AutocannonProjectileRenderState> {
 
-	private static final ResourceLocation SHRAPNEL_LOCATION = CreateBigCannons.resource("textures/entity/shrapnel.png");
-	private static final ResourceLocation COLOR_LOCATION = CreateBigCannons.resource("textures/entity/color.png");
-	private static final ResourceLocation COLOR_SPECULAR_LOCATION = CreateBigCannons.resource("textures/entity/color_s.png");
-	private static final RenderType SHRAPNEL = RenderType.entityCutoutNoCull(SHRAPNEL_LOCATION);
-	private static final RenderType COLOR = RenderType.entityTranslucentCull(COLOR_LOCATION);
-	private static final RenderType COLOR_SPECULAR = RenderType.eyes(COLOR_SPECULAR_LOCATION);
+	private static final Identifier SHRAPNEL_LOCATION = CreateBigCannons.resource("textures/entity/shrapnel.png");
+	private static final Identifier COLOR_LOCATION = CreateBigCannons.resource("textures/entity/color.png");
+	private static final Identifier COLOR_SPECULAR_LOCATION = CreateBigCannons.resource("textures/entity/color_s.png");
+	private static final RenderType SHRAPNEL = RenderTypes.entityCutout(SHRAPNEL_LOCATION);
+	private static final RenderType COLOR = RenderTypes.entityTranslucent(COLOR_LOCATION);
+	private static final RenderType COLOR_SPECULAR = RenderTypes.eyes(COLOR_SPECULAR_LOCATION);
 
     public AutocannonProjectileRenderer(EntityRendererProvider.Context context) { super(context); }
 
-    @Override
-    public void render(T entity, float entityYaw, float partialTicks, PoseStack poseStack, MultiBufferSource buffers, int packedLight) {
-		if (entity.isTracer()) {
+	@Override
+	public AutocannonProjectileRenderState createRenderState() {
+		return new AutocannonProjectileRenderState();
+	}
+
+	@Override
+	public void extractRenderState(T entity, AutocannonProjectileRenderState state, float partialTicks) {
+		super.extractRenderState(entity, state, partialTicks);
+		state.isTracer = entity.isTracer();
+		state.roundType = entity.getAutocannonRoundType();
+		state.orientation = entity.getOrientation();
+		if (state.isTracer) {
 			Vec3 previous = new Vec3(entity.xOld, entity.yOld, entity.zOld);
 			Vec3 diff = entity.position().subtract(previous);
 			double dlSqr = diff.lengthSqr();
 			boolean isFastButNotTeleported = 1e-4d <= dlSqr && dlSqr <= entity.getDeltaMovement().lengthSqr() * 4;
 			double diffLength = isFastButNotTeleported ? diff.length() : 0;
 			double displacement = entity.getTotalDisplacement() - diffLength * (1 - partialTicks);
-			float length = (float) Math.min(diffLength, displacement);
+			state.length = (float) Math.min(diffLength, displacement);
+		} else {
+			state.length = 0;
+		}
+	}
 
-			Vec3 vel = entity.getOrientation();
+    @Override
+    public void submit(AutocannonProjectileRenderState state, PoseStack poseStack, SubmitNodeCollector submitNodeCollector, CameraRenderState camera) {
+		if (state.isTracer) {
+			float length = state.length;
+			Vec3 vel = state.orientation;
 			if (vel.lengthSqr() < 1e-4d)
 				vel = new Vec3(0, -1, 0);
 			poseStack.pushPose();
@@ -55,43 +74,44 @@ public class AutocannonProjectileRenderer<T extends AbstractAutocannonProjectile
 				poseStack.mulPose(CBCUtils.mat4x4fFacing(vel.normalize(), new Vec3(0, 0, -1)));
 			}
 
-			PoseStack.Pose lastPose = poseStack.last();
-			Matrix4f pose = lastPose.pose();
-			Matrix3f normal = lastPose.normal();
-
+			float thickness = state.roundType == AutocannonAmmoType.MACHINE_GUN ? 1 / 32f : 2 / 32f;
 			// TODO: config tracer color per projectile?
-			VertexConsumer vcons = buffers.getBuffer(COLOR);
-			float thickness = entity.getAutocannonRoundType() == AutocannonAmmoType.MACHINE_GUN ? 1 / 32f : 2 / 32f;
-			renderBox(vcons, pose, normal, 255, 216, 0, length, thickness);
-			renderBoxInverted(vcons, pose, normal, 255, 80, 0, length, thickness * 1.5f);
+			submitNodeCollector.submitCustomGeometry(poseStack, COLOR, (pose, vcons) -> {
+				Matrix4f poseMat = pose.pose();
+				Matrix3f normal = pose.normal();
+				renderBox(vcons, poseMat, normal, 255, 216, 0, length, thickness);
+				renderBoxInverted(vcons, poseMat, normal, 255, 80, 0, length, thickness * 1.5f);
+			});
 
             if (CBCConfigs.client().enableEmissiveTracers.get()) {
-                vcons = buffers.getBuffer(COLOR_SPECULAR);
-                renderBox(vcons, pose, normal, 255, 216, 0, length, thickness);
-                renderBoxInverted(vcons, pose, normal, 255, 80, 0, length, thickness * 1.5f);
+				submitNodeCollector.submitCustomGeometry(poseStack, COLOR_SPECULAR, (pose, vcons) -> {
+					Matrix4f poseMat = pose.pose();
+					Matrix3f normal = pose.normal();
+					renderBox(vcons, poseMat, normal, 255, 216, 0, length, thickness);
+					renderBoxInverted(vcons, poseMat, normal, 255, 80, 0, length, thickness * 1.5f);
+				});
             }
 
 			poseStack.popPose();
 		} else {
 			poseStack.pushPose();
-			poseStack.mulPose(this.entityRenderDispatcher.cameraOrientation());
+			poseStack.mulPose(camera.orientation);
 			poseStack.mulPose(Axis.YP.rotationDegrees(180.0f));
-			float scale = entity.getAutocannonRoundType() == AutocannonAmmoType.MACHINE_GUN ? 0.5f : 1f;
+			float scale = state.roundType == AutocannonAmmoType.MACHINE_GUN ? 0.5f : 1f;
 			poseStack.scale(scale, scale, scale);
 
-			PoseStack.Pose lastPose = poseStack.last();
-			Matrix4f pose = lastPose.pose();
-			Matrix3f normal = lastPose.normal();
-			VertexConsumer builder = buffers.getBuffer(SHRAPNEL);
-
-			vertexShrapnel(builder, pose, packedLight, -0.5f, -0.5f, 0, 1);
-			vertexShrapnel(builder, pose, packedLight,  0.5f, -0.5f, 1, 1);
-			vertexShrapnel(builder, pose, packedLight,  0.5f,  0.5f, 1, 0);
-			vertexShrapnel(builder, pose, packedLight, -0.5f,  0.5f, 0, 0);
+			int packedLight = state.lightCoords;
+			submitNodeCollector.submitCustomGeometry(poseStack, SHRAPNEL, (pose, builder) -> {
+				Matrix4f poseMat = pose.pose();
+				vertexShrapnel(builder, poseMat, packedLight, -0.5f, -0.5f, 0, 1);
+				vertexShrapnel(builder, poseMat, packedLight,  0.5f, -0.5f, 1, 1);
+				vertexShrapnel(builder, poseMat, packedLight,  0.5f,  0.5f, 1, 0);
+				vertexShrapnel(builder, poseMat, packedLight, -0.5f,  0.5f, 0, 0);
+			});
 
 			poseStack.popPose();
 		}
-        super.render(entity, entityYaw, partialTicks, poseStack, buffers, packedLight);
+        super.submit(state, poseStack, submitNodeCollector, camera);
     }
 
     @Override
@@ -194,7 +214,7 @@ public class AutocannonProjectileRenderer<T extends AbstractAutocannonProjectile
 			.setColor(r, g, b, 255)
 			.setUv(0, 0)
 			.setOverlay(OverlayTexture.NO_OVERLAY)
-			.setLight(LightTexture.FULL_BRIGHT)
+			.setLight(0x00F000F0)
 			.setNormal(0, 1, 0);
     }
 
@@ -207,10 +227,15 @@ public class AutocannonProjectileRenderer<T extends AbstractAutocannonProjectile
 			.setNormal(0.0f, 1.0f, 0.0f);
 	}
 
-    @Override public ResourceLocation getTextureLocation(T entity) { return null; }
-
     @Override
     protected int getBlockLightLevel(T entity, BlockPos pos) {
         return entity.isTracer() ? 15 : super.getBlockLightLevel(entity, pos);
     }
+
+	public static class AutocannonProjectileRenderState extends EntityRenderState {
+		public boolean isTracer;
+		public float length;
+		public Vec3 orientation = Vec3.ZERO;
+		public AutocannonAmmoType roundType = AutocannonAmmoType.AUTOCANNON;
+	}
 }

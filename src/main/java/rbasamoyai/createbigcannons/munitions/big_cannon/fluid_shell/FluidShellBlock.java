@@ -12,7 +12,7 @@ import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.ItemInteractionResult;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -63,14 +63,16 @@ public class FluidShellBlock extends FuzedProjectileBlock<AbstractFluidShellBloc
 
 	@Override
 	public AbstractBigCannonProjectile getProjectile(Level level, List<StructureBlockInfo> projectileBlocks) {
-		FluidShellProjectile projectile = CBCEntityTypes.FLUID_SHELL.create(level);
+		FluidShellProjectile projectile = CBCEntityTypes.FLUID_SHELL.get().create(level, net.minecraft.world.entity.EntitySpawnReason.TRIGGERED);
+		if (projectile == null) return null;
 		projectile.setFuze(getFuzeFromBlocks(projectileBlocks, level.registryAccess()));
 		projectile.setTracer(getTracerFromBlocks(projectileBlocks, level.registryAccess()));
 		if (!projectileBlocks.isEmpty()) {
 			StructureBlockInfo info = projectileBlocks.get(0);
 			if (info.nbt() != null) { // jank alert
-				CompoundTag component = info.nbt().getCompound("FluidContent");
-                FluidTank tank = new FluidTank(getFluidShellCapacity()).readFromNBT(level.registryAccess(), component); // It's cheaper than recreating the entire BE.
+				CompoundTag component = info.nbt().getCompound("FluidContent").orElseGet(CompoundTag::new);
+                FluidTank tank = new FluidTank(getFluidShellCapacity());
+                rbasamoyai.createbigcannons.remix.CBCFluidHelper.readTank(tank, level.registryAccess(), component); // It's cheaper than recreating the entire BE.
                 FluidStack fstack = tank.getFluid();
                 projectile.setFluidStack(fstack.isEmpty() ? EndFluidStack.EMPTY : new EndFluidStack(fstack.getFluid(), fstack.getAmount(), fstack.getComponentsPatch()));
 			}
@@ -80,7 +82,8 @@ public class FluidShellBlock extends FuzedProjectileBlock<AbstractFluidShellBloc
 
     @Override
     public AbstractBigCannonProjectile getProjectile(Level level, ItemStack itemStack) {
-		FluidShellProjectile projectile = CBCEntityTypes.FLUID_SHELL.create(level);
+		FluidShellProjectile projectile = CBCEntityTypes.FLUID_SHELL.get().create(level, net.minecraft.world.entity.EntitySpawnReason.TRIGGERED);
+		if (projectile == null) return null;
 		projectile.setFuze(getFuzeFromItemStack(itemStack));
 		projectile.setTracer(getTracerFromItemStack(itemStack));
 		CompoundTag fluidTag = itemStack.getOrDefault(CBCDataComponents.FLUID_CONTENT, CustomData.EMPTY).copyTag();
@@ -90,7 +93,8 @@ public class FluidShellBlock extends FuzedProjectileBlock<AbstractFluidShellBloc
 
 	@Override
 	public AbstractBigCannonProjectile getProjectile(Level level, BlockPos pos, BlockState state) {
-		FluidShellProjectile projectile = this.getAssociatedEntityType().create(level);
+		FluidShellProjectile projectile = this.getAssociatedEntityType().create(level, net.minecraft.world.entity.EntitySpawnReason.TRIGGERED);
+		if (projectile == null) return null;
 		projectile.setTracer(getTracerFromBlock(level, pos, state));
 		projectile.setFuze(getFuzeFromBlock(level, pos, state));
 		if (level.getBlockEntity(pos) instanceof AbstractFluidShellBlockEntity fluidShell)
@@ -103,8 +107,9 @@ public class FluidShellBlock extends FuzedProjectileBlock<AbstractFluidShellBloc
         StructureBlockInfo info = super.getHandloadingInfo(stack, localPos, cannonOrientation, registries);
         if (info.nbt() != null) { // More jank
             CompoundTag fluidTag = stack.getOrDefault(CBCDataComponents.FLUID_CONTENT, CustomData.EMPTY).copyTag();
-            FluidTank tank = new FluidTank(getFluidShellCapacity()).readFromNBT(registries, fluidTag);
-            info.nbt().put("FluidContent", tank.writeToNBT(registries, new CompoundTag()));
+            FluidTank tank = new FluidTank(getFluidShellCapacity());
+            rbasamoyai.createbigcannons.remix.CBCFluidHelper.readTank(tank, registries, fluidTag);
+            info.nbt().put("FluidContent", rbasamoyai.createbigcannons.remix.CBCFluidHelper.writeTank(tank, registries));
         }
         return info;
     }
@@ -113,9 +118,10 @@ public class FluidShellBlock extends FuzedProjectileBlock<AbstractFluidShellBloc
     public ItemStack getExtractedItem(StructureBlockInfo info, HolderLookup.Provider registries) {
         ItemStack stack = super.getExtractedItem(info, registries);
         if (info.nbt() != null) { // More jank
-            CompoundTag component = info.nbt().getCompound("FluidContent");
-            FluidTank tank = new FluidTank(getFluidShellCapacity()).readFromNBT(registries, component);
-            stack.set(CBCDataComponents.FLUID_CONTENT, CustomData.of(tank.writeToNBT(registries, new CompoundTag())));
+            CompoundTag component = info.nbt().getCompound("FluidContent").orElseGet(CompoundTag::new);
+            FluidTank tank = new FluidTank(getFluidShellCapacity());
+            rbasamoyai.createbigcannons.remix.CBCFluidHelper.readTank(tank, registries, component);
+            stack.set(CBCDataComponents.FLUID_CONTENT, CustomData.of(rbasamoyai.createbigcannons.remix.CBCFluidHelper.writeTank(tank, registries)));
         }
         return stack;
     }
@@ -126,17 +132,17 @@ public class FluidShellBlock extends FuzedProjectileBlock<AbstractFluidShellBloc
 	}
 
 	@Override
-	public ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
+	public InteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
 		if (hand == InteractionHand.OFF_HAND)
-			return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+			return InteractionResult.TRY_WITH_EMPTY_HAND;
 		Direction facing = hit.getDirection();
 		Direction targetDir = this.isBaseFuze() ? state.getValue(FACING).getOpposite() : state.getValue(FACING);
 		boolean correctOrientation = facing == targetDir;
 
-		return this.onBlockEntityUseItemOn(level, pos, shell -> {
+		return this.onBlockEntityUse(level, pos, shell -> {
 			if (!stack.isEmpty() && correctOrientation) {
-				if (shell.tryEmptyItemIntoTE(level, player, hand, stack, facing)) return ItemInteractionResult.SUCCESS;
-				if (shell.tryFillItemFromTE(level, player, hand, stack, facing)) return ItemInteractionResult.SUCCESS;
+				if (shell.tryEmptyItemIntoTE(level, player, hand, stack, facing)) return InteractionResult.SUCCESS;
+				if (shell.tryFillItemFromTE(level, player, hand, stack, facing)) return InteractionResult.SUCCESS;
 			}
 			return super.useItemOn(stack, state, level, pos, player, hand, hit);
 		});
@@ -167,8 +173,8 @@ public class FluidShellBlock extends FuzedProjectileBlock<AbstractFluidShellBloc
     }
 
     @Override
-    public ItemStack getCloneItemStack(LevelReader level, BlockPos pos, BlockState state) {
-        ItemStack item = super.getCloneItemStack(level, pos, state);
+    public ItemStack getCloneItemStack(LevelReader level, BlockPos pos, BlockState state, boolean includeData) {
+        ItemStack item = super.getCloneItemStack(level, pos, state, includeData);
         if (level.getBlockEntity(pos) instanceof AbstractFluidShellBlockEntity be) {
             be.setFluidShellItemFluidData(item, level.registryAccess());
         }

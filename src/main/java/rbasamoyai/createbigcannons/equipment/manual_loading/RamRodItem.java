@@ -7,7 +7,7 @@ import java.util.Set;
 
 import com.simibubi.create.content.kinetics.deployer.DeployerFakePlayer;
 
-import net.createmod.catnip.nbt.NBTProcessors;
+import net.createmod.catnip.api.nbt.NBTProcessors;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
@@ -48,7 +48,7 @@ public class RamRodItem extends Item implements HandloadingTool {
 		Direction face = context.getClickedFace();
 		Direction pushDirection = face.getOpposite();
 
-		if (level.isClientSide) return InteractionResult.SUCCESS;
+		if (level.isClientSide()) return InteractionResult.SUCCESS;
 
 		int k = 0;
 		if (level.getBlockEntity(pos) instanceof IBigCannonBlockEntity) {
@@ -124,13 +124,13 @@ public class RamRodItem extends Item implements HandloadingTool {
 					tag.putInt("x", pos2.getX());
 					tag.putInt("y", pos2.getY());
 					tag.putInt("z", pos2.getZ());
-					be2.loadWithComponents(tag, context.getLevel().registryAccess());
+					be2.loadWithComponents(net.minecraft.world.level.storage.TagValueInput.create(net.minecraft.util.ProblemReporter.DISCARDING, context.getLevel().registryAccess(), tag));
 				}
 			}
 		}
 		level.playSound(null, pos, SoundEvents.WOOL_PLACE, SoundSource.PLAYERS, 1, 1);
 		player.causeFoodExhaustion(toPush.size() * CBCConfigs.server().cannons.loadingToolHungerConsumption.getF());
-		player.getCooldowns().addCooldown(this, CBCConfigs.server().cannons.loadingToolCooldown.get());
+		player.getCooldowns().addCooldown(context.getItemInHand(), CBCConfigs.server().cannons.loadingToolCooldown.get());
 		return InteractionResult.CONSUME;
 	}
 
@@ -173,7 +173,7 @@ public class RamRodItem extends Item implements HandloadingTool {
 		}
 		if (!encounteredCannon || toPush.isEmpty()) return;
 
-		if (!level.isClientSide) {
+		if (!level.isClientSide()) {
 			Set<BlockPos> changes = new HashSet<>(2);
 			for (int i = toPush.size() - 1; i >= 0; --i) {
 				BlockPos pos1 = startPos.relative(pushDirection, i + k);
@@ -195,7 +195,7 @@ public class RamRodItem extends Item implements HandloadingTool {
 
 		level.playSound(null, player.blockPosition(), SoundEvents.WOOL_PLACE, SoundSource.PLAYERS, 1, 1);
 		player.causeFoodExhaustion(toPush.size() * CBCConfigs.server().cannons.loadingToolHungerConsumption.getF());
-		player.getCooldowns().addCooldown(this, CBCConfigs.server().cannons.loadingToolCooldown.get());
+		player.getCooldowns().addCooldown(player.getMainHandItem(), CBCConfigs.server().cannons.loadingToolCooldown.get());
 	}
 
 	public static boolean isValidLoadBlock(BlockState state, Level level, BlockPos pos, Direction dir) {
@@ -215,9 +215,11 @@ public class RamRodItem extends Item implements HandloadingTool {
 	}
 
 	@Override
-	public void appendHoverText(ItemStack stack, TooltipContext ctx, List<Component> tooltip, TooltipFlag flag) {
-		super.appendHoverText(stack, ctx, tooltip, flag);
-		CBCTooltip.appendRamRodText(stack, ctx, tooltip, flag);
+	public void appendHoverText(ItemStack stack, TooltipContext ctx, net.minecraft.world.item.component.TooltipDisplay display, java.util.function.Consumer<Component> tooltip, TooltipFlag flag) {
+		super.appendHoverText(stack, ctx, display, tooltip, flag);
+		List<Component> lines = new ArrayList<>();
+		CBCTooltip.appendRamRodText(stack, ctx, lines, flag);
+		lines.forEach(tooltip);
 	}
 
 	public static int getPushStrength() {

@@ -31,7 +31,7 @@ public class CannonDrillBlockEntity extends AbstractCannonDrillBlockEntity {
 	}
 
     public static void onRegisterCapabilities(RegisterCapabilitiesEvent evt) {
-        evt.registerBlockEntity(Capabilities.FluidHandler.BLOCK, CBCBlockEntities.CANNON_DRILL.get(), (be, dir) -> {
+        evt.registerBlockEntity(Capabilities.Fluid.BLOCK, CBCBlockEntities.CANNON_DRILL.get(), (be, dir) -> {
             if (dir == null)
                 return null;
             Direction facing = be.getBlockState().getValue(BlockStateProperties.FACING);
@@ -41,12 +41,12 @@ public class CannonDrillBlockEntity extends AbstractCannonDrillBlockEntity {
                 case Y -> alongFirst ? Direction.Axis.Z : Direction.Axis.X;
                 default -> alongFirst ? Direction.Axis.Y : Direction.Axis.X;
             };
-            return pipeAxis == dir.getAxis() ? ((CannonDrillBlockEntity) be).lubricant : null;
+            return pipeAxis == dir.getAxis() && be instanceof CannonDrillBlockEntity drillBe ? rbasamoyai.createbigcannons.remix.CBCFluidHelper.wrapTank(drillBe.lubricant) : null;
         });
     }
 
 	protected void onFluidStackChanged(FluidStack newStack) {
-		if (this.hasLevel() && !this.getLevel().isClientSide) {
+		if (this.hasLevel() && !this.getLevel().isClientSide()) {
 			this.notifyUpdate();
 		}
 	}
@@ -54,13 +54,13 @@ public class CannonDrillBlockEntity extends AbstractCannonDrillBlockEntity {
 	@Override
 	protected void read(CompoundTag compound, HolderLookup.Provider registries, boolean clientPacket) {
 		super.read(compound, registries, clientPacket);
-		this.lubricant.readFromNBT(registries, compound.getCompound("FluidContent"));
+		rbasamoyai.createbigcannons.remix.CBCFluidHelper.readTank(this.lubricant, registries, compound.getCompoundOrEmpty("FluidContent"));
 	}
 
 	@Override
 	protected void write(CompoundTag compound, HolderLookup.Provider registries, boolean clientPacket) {
 		super.write(compound, registries, clientPacket);
-		compound.put("FluidContent", this.lubricant.writeToNBT(registries, new CompoundTag()));
+		compound.put("FluidContent", rbasamoyai.createbigcannons.remix.CBCFluidHelper.writeTank(this.lubricant, registries));
 	}
 
 	@Override

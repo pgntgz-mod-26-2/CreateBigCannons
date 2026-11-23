@@ -37,7 +37,7 @@ public class ItemCannonBehavior extends CannonBehavior {
 
 	@Override
 	public void write(CompoundTag nbt, HolderLookup.Provider registries, boolean spawnPacket) {
-		nbt.put("ContainedStack", this.containedStack.saveOptional(registries));
+		nbt.put("ContainedStack", ItemStack.OPTIONAL_CODEC.encodeStart(registries.createSerializationContext(net.minecraft.nbt.NbtOps.INSTANCE), this.containedStack).result().orElseGet(CompoundTag::new));
 		super.write(nbt, registries, spawnPacket);
 	}
 
@@ -48,7 +48,7 @@ public class ItemCannonBehavior extends CannonBehavior {
 
 	@Override
 	public void read(CompoundTag nbt, HolderLookup.Provider registries, boolean clientPacket) {
-		this.containedStack = ItemStack.parseOptional(registries, nbt.getCompound("ContainedStack"));
+		this.containedStack = ItemStack.OPTIONAL_CODEC.parse(registries.createSerializationContext(net.minecraft.nbt.NbtOps.INSTANCE), nbt.getCompoundOrEmpty("ContainedStack")).result().orElse(ItemStack.EMPTY);
 		super.read(nbt, registries, clientPacket);
 	}
 

@@ -20,7 +20,7 @@ public class MunitionFuzingRecipe extends CustomRecipe {
 
 	public MunitionFuzingRecipe() { this(CraftingBookCategory.MISC); }
 
-    public MunitionFuzingRecipe(CraftingBookCategory cat) { super(cat); }
+    public MunitionFuzingRecipe(CraftingBookCategory cat) { super(); }
 
 	@Override
 	public boolean matches(CraftingInput input, Level level) {
@@ -50,7 +50,7 @@ public class MunitionFuzingRecipe extends CustomRecipe {
 	}
 
 	@Override
-	public ItemStack assemble(CraftingInput input, HolderLookup.Provider registries) {
+	public ItemStack assemble(CraftingInput input) {
 		ItemStack round = ItemStack.EMPTY;
 		ItemStack fuze = ItemStack.EMPTY;
 
@@ -86,6 +86,7 @@ public class MunitionFuzingRecipe extends CustomRecipe {
 		return result;
 	}
 
-	@Override public boolean canCraftInDimensions(int width, int height) { return width * height >= 2; }
-	@Override public RecipeSerializer<?> getSerializer() { return CBCRecipeTypes.MUNITION_FUZING.getSerializer(); }
+	public boolean canCraftInDimensions(int width, int height) { return width * height >= 2; }
+	@SuppressWarnings("unchecked")
+	@Override public RecipeSerializer<MunitionFuzingRecipe> getSerializer() { return (RecipeSerializer<MunitionFuzingRecipe>) CBCRecipeTypes.MUNITION_FUZING.getSerializer(); }
 }

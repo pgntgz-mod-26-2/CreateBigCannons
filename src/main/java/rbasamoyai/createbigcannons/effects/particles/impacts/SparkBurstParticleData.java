@@ -7,15 +7,12 @@ import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import com.simibubi.create.foundation.particle.ICustomParticleData;
 
-import net.minecraft.client.particle.ParticleProvider;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleType;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.util.ExtraCodecs;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
 import rbasamoyai.createbigcannons.index.CBCParticleTypes;
 
 public record SparkBurstParticleData(Vector3f color, boolean deflect, int count) implements ParticleOptions,
@@ -28,13 +25,13 @@ public record SparkBurstParticleData(Vector3f color, boolean deflect, int count)
 			.forGetter(data -> data.deflect),
 		Codec.INT.fieldOf("count")
 			.forGetter(data -> data.count))
-		.apply(i, SparkBurstParticleData::new));
+		.apply(i, (c, d, cnt) -> new SparkBurstParticleData(new Vector3f(c), d, cnt)));
 
     private static final StreamCodec<RegistryFriendlyByteBuf, SparkBurstParticleData> STREAM_CODEC = StreamCodec.composite(
         ByteBufCodecs.VECTOR3F, p -> p.color,
         ByteBufCodecs.BOOL, p -> p.deflect,
         ByteBufCodecs.VAR_INT, p -> p.count,
-        SparkBurstParticleData::new
+        (c, d, cnt) -> new SparkBurstParticleData(new Vector3f(c), d, cnt)
     );
 
 	public SparkBurstParticleData(float r, float g, float b, boolean deflect, int count) { this(new Vector3f(r, g, b), deflect, count); }
@@ -44,12 +41,6 @@ public record SparkBurstParticleData(Vector3f color, boolean deflect, int count)
 
     @Override public StreamCodec<? super RegistryFriendlyByteBuf, SparkBurstParticleData> getStreamCodec() { return STREAM_CODEC; }
 
-    @OnlyIn(Dist.CLIENT)
-	@Override
-	public ParticleProvider<SparkBurstParticleData> getFactory() {
-		return new SparkBurstParticle.Provider();
-	}
-
-	@Override public ParticleType<?> getType() { return CBCParticleTypes.SPARK_BURST.get(); }
+@Override public ParticleType<?> getType() { return CBCParticleTypes.SPARK_BURST.get(); }
 
 }

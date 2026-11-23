@@ -6,7 +6,10 @@ import net.minecraft.core.HolderLookup;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.ItemContainerContents;
 import net.minecraft.world.item.crafting.CraftingBookCategory;
+import net.minecraft.world.item.crafting.PlacementInfo;
 import net.minecraft.world.item.crafting.Recipe;
+import net.minecraft.world.item.crafting.RecipeBookCategories;
+import net.minecraft.world.item.crafting.RecipeBookCategory;
 import net.minecraft.world.item.crafting.RecipeInput;
 import net.minecraft.world.item.crafting.RecipeSerializer;
 import net.minecraft.world.item.crafting.RecipeType;
@@ -51,13 +54,15 @@ public class AutocannonAmmoContainerFillingDeployerRecipe implements Recipe<Reci
 	}
 
 	@Override
-	public ItemStack assemble(RecipeInput input, HolderLookup.Provider registries) {
-		return this.getResultItem(registries);
+	public ItemStack assemble(RecipeInput input) {
+		return this.getResultItem(null);
 	}
 
-	@Override public boolean canCraftInDimensions(int width, int height) { return true; }
+	@Override public boolean showNotification() { return false; }
+	@Override public String group() { return ""; }
+	@Override public PlacementInfo placementInfo() { return PlacementInfo.NOT_PLACEABLE; }
+	@Override public RecipeBookCategory recipeBookCategory() { return RecipeBookCategories.CRAFTING_MISC; }
 
-	@Override
 	public ItemStack getResultItem(HolderLookup.Provider registries) {
 		if (!(this.insertedAmmo.getItem() instanceof AutocannonAmmoItem ammoItem)) return ItemStack.EMPTY;
 		ItemStack result = this.ammoContainer.copy();
@@ -78,7 +83,9 @@ public class AutocannonAmmoContainerFillingDeployerRecipe implements Recipe<Reci
 		return result;
 	}
 
-	@Override public RecipeSerializer<?> getSerializer() { return CBCRecipeTypes.AUTOCANNON_AMMO_CONTAINER_FILLING_DEPLOYER.getSerializer(); }
-	@Override public RecipeType<?> getType() { return CBCRecipeTypes.AUTOCANNON_AMMO_CONTAINER_FILLING_DEPLOYER.getType(); }
+	@SuppressWarnings("unchecked")
+	@Override public RecipeSerializer<AutocannonAmmoContainerFillingDeployerRecipe> getSerializer() { return (RecipeSerializer<AutocannonAmmoContainerFillingDeployerRecipe>) CBCRecipeTypes.AUTOCANNON_AMMO_CONTAINER_FILLING_DEPLOYER.getSerializer(); }
+	@SuppressWarnings("unchecked")
+	@Override public RecipeType<AutocannonAmmoContainerFillingDeployerRecipe> getType() { return (RecipeType<AutocannonAmmoContainerFillingDeployerRecipe>) (RecipeType<?>) CBCRecipeTypes.AUTOCANNON_AMMO_CONTAINER_FILLING_DEPLOYER.getType(); }
 
 }

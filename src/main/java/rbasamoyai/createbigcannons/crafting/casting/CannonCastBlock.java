@@ -8,7 +8,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.ItemInteractionResult;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.BlockGetter;
@@ -33,15 +33,16 @@ public class CannonCastBlock extends Block implements IBE<AbstractCannonCastBloc
 
 	@SuppressWarnings("deprecation")
 	@Override
-	public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean dropContents) {
+	protected void affectNeighborsAfterRemoval(BlockState state, ServerLevel level, BlockPos pos, boolean movedByPiston) {
+		BlockState newState = level.getBlockState(pos);
 		if (state.hasBlockEntity() && (state.getBlock() != newState.getBlock() || !newState.hasBlockEntity())) {
 			this.withBlockEntityDo(level, pos, AbstractCannonCastBlockEntity::destroyCastMultiblockAtLayer);
 		}
-		super.onRemove(state, level, pos, newState, dropContents);
+		super.affectNeighborsAfterRemoval(state, level, pos, movedByPiston);
 	}
 
 	@Override
-	public ItemStack getCloneItemStack(LevelReader level, BlockPos pos, BlockState state) {
+	public ItemStack getCloneItemStack(LevelReader level, BlockPos pos, BlockState state, boolean includeData) {
 		return CBCBlocks.CASTING_SAND.asStack();
 	}
 
@@ -51,7 +52,7 @@ public class CannonCastBlock extends Block implements IBE<AbstractCannonCastBloc
 	}
 
 	@Override
-	public boolean propagatesSkylightDown(BlockState state, BlockGetter blockGetter, BlockPos pos) {
+	public boolean propagatesSkylightDown(BlockState state) {
 		return false;
 	}
 
@@ -62,7 +63,7 @@ public class CannonCastBlock extends Block implements IBE<AbstractCannonCastBloc
 
 	@Override
 	public RenderShape getRenderShape(BlockState state) {
-		return RenderShape.ENTITYBLOCK_ANIMATED;
+		return RenderShape.INVISIBLE;
 	}
 
 	@Override
@@ -81,7 +82,7 @@ public class CannonCastBlock extends Block implements IBE<AbstractCannonCastBloc
 	}
 
 	@Override
-	public int getAnalogOutputSignal(BlockState state, Level level, BlockPos pos) {
+	public int getAnalogOutputSignal(BlockState state, Level level, BlockPos pos, net.minecraft.core.Direction direction) {
 		return this.getBlockEntityOptional(level, pos)
 			.map(AbstractCannonCastBlockEntity::getControllerBE)
 			.map(AbstractCannonCastBlockEntity::getFillState)
@@ -99,17 +100,17 @@ public class CannonCastBlock extends Block implements IBE<AbstractCannonCastBloc
 	}
 
 	@Override
-	public ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
-		if (hit.getDirection() != Direction.UP) return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+	public InteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
+		if (hit.getDirection() != Direction.UP) return InteractionResult.TRY_WITH_EMPTY_HAND;
 
-		return this.onBlockEntityUseItemOn(level, pos, cast -> {
+		return this.onBlockEntityUse(level, pos, cast -> {
 			AbstractCannonCastBlockEntity controller = cast.getControllerBE();
-			if (controller == null || stack.isEmpty()) return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+			if (controller == null || stack.isEmpty()) return InteractionResult.TRY_WITH_EMPTY_HAND;
 			if (controller.tryEmptyItemIntoBE(level, player, hand, stack, Direction.UP))
-				return ItemInteractionResult.SUCCESS;
+				return InteractionResult.SUCCESS;
 			if (controller.tryFillItemFromBE(level, player, hand, stack, Direction.UP))
-				return ItemInteractionResult.SUCCESS;
-			return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+				return InteractionResult.SUCCESS;
+			return InteractionResult.TRY_WITH_EMPTY_HAND;
 		});
 	}
 

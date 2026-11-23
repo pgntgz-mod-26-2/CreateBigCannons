@@ -7,11 +7,11 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import com.simibubi.create.foundation.blockEntity.renderer.SmartBlockEntityRenderer;
 
-import dev.engine_room.flywheel.api.visualization.VisualizationManager;
-import dev.engine_room.flywheel.lib.model.baked.PartialModel;
-import net.createmod.catnip.render.CachedBuffers;
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
+import dev.engine_room.create_flywheel.api.visualization.VisualizationManager;
+import dev.engine_room.create_flywheel.lib.model.baked.PartialModel;
+import net.createmod.catnip.api.client.render.CachedBuffers;
+import net.createmod.catnip.impl.client.render.MultiBufferSource;
+import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.core.Direction;
 import net.minecraft.world.item.BlockItem;
@@ -40,19 +40,23 @@ public class AutocannonBreechRenderer extends SmartBlockEntityRenderer<AbstractA
 
 		if (state.getValue(AutocannonBreechBlock.HANDLE)) {
 			if (breech.getSeatColor() != null) {
-				CachedBuffers.partialFacing(CBCBlockPartials.autocannonSeatFor(breech.getSeatColor()), state, facing)
-					.rotateCentered(Axis.YP.rotationDegrees(facing.getAxis().isVertical() ? 180 : 0))
+				ms.pushPose();
+				ms.rotateAround(Axis.YP.rotationDegrees(facing.getAxis().isVertical() ? 180 : 0), 0.5f, 0.5f, 0.5f);
+				rbasamoyai.createbigcannons.utils.CBCCachedBuffers.partialFacing(CBCBlockPartials.autocannonSeatFor(breech.getSeatColor()), state, facing)
 					.light(light)
-					.renderInto(ms, buffer.getBuffer(RenderType.cutoutMipped()));
+					.renderInto(ms, buffer.getBuffer(net.minecraft.client.renderer.rendertype.RenderTypes.cutoutMovingBlock()));
+				ms.popPose();
 			}
 		} else {
 			Vector3f normal = facing.step();
 			normal.mul(breech.getAnimateOffset(partialTicks) * -0.5f);
-			CachedBuffers.partialFacing(getPartialModelForState(breech), state, facing)
-				.translate(normal)
-				.rotateCentered(Axis.YP.rotationDegrees(facing.getAxis().isVertical() ? 180 : 0))
+			ms.pushPose();
+			ms.translate(normal.x(), normal.y(), normal.z());
+			ms.rotateAround(Axis.YP.rotationDegrees(facing.getAxis().isVertical() ? 180 : 0), 0.5f, 0.5f, 0.5f);
+			rbasamoyai.createbigcannons.utils.CBCCachedBuffers.partialFacing(getPartialModelForState(breech), state, facing)
 				.light(light)
-				.renderInto(ms, buffer.getBuffer(RenderType.cutoutMipped()));
+				.renderInto(ms, buffer.getBuffer(net.minecraft.client.renderer.rendertype.RenderTypes.cutoutMovingBlock()));
+			ms.popPose();
 		}
 
 		ItemStack container = breech.getMagazine();
@@ -72,11 +76,13 @@ public class AutocannonBreechRenderer extends SmartBlockEntityRenderer<AbstractA
 			Vector3f normal = facing == Direction.UP ? offset.getOpposite().step() : offset.step();
 			normal.mul(10 / 16f);
 
+			ms.pushPose();
+			ms.translate(normal.x(), normal.y(), normal.z());
+			ms.rotateAround(q1, 0.5f, 0.5f, 0.5f);
 			CachedBuffers.block(getAmmoContainerModel(container))
-				.translate(normal)
-				.rotateCentered(q1)
 				.light(light)
-				.renderInto(ms, buffer.getBuffer(RenderType.cutoutMipped()));
+				.renderInto(ms, buffer.getBuffer(net.minecraft.client.renderer.rendertype.RenderTypes.cutoutMovingBlock()));
+			ms.popPose();
 		}
 
 		ms.popPose();

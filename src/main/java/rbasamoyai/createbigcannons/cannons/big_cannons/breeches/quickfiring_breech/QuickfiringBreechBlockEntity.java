@@ -55,10 +55,10 @@ public class QuickfiringBreechBlockEntity extends SmartBlockEntity implements IB
 	@Override
 	protected void read(CompoundTag tag, HolderLookup.Provider registry, boolean clientPacket) {
 		super.read(tag, registry, clientPacket);
-		this.inPonder = tag.getBoolean("InPonder");
-		this.openProgress = tag.getInt("OpenProgress");
-		this.openDirection = Mth.clamp(tag.getInt("OpenDirection"), -1, 1);
-		this.loadingCooldown = Math.max(0, tag.getInt("LoadingCooldown"));
+		this.inPonder = tag.getBooleanOr("InPonder", false);
+		this.openProgress = tag.getIntOr("OpenProgress", 0);
+		this.openDirection = Mth.clamp(tag.getIntOr("OpenDirection", 0), -1, 1);
+		this.loadingCooldown = Math.max(0, tag.getIntOr("LoadingCooldown", 0));
 	}
 
 	@Override

@@ -5,7 +5,7 @@ import java.util.function.BiConsumer;
 
 import com.tterrag.registrate.providers.ProviderType;
 
-import net.createmod.ponder.foundation.PonderIndex;
+import net.createmod.ponder.api.client.PonderIndex;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.data.DataGenerator;
 import net.minecraft.data.PackOutput;

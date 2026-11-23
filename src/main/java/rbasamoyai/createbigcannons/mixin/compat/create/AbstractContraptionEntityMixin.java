@@ -36,7 +36,7 @@ public abstract class AbstractContraptionEntityMixin extends Entity {
 		if (CBCModifiedContraptionRegistry.isFragileContraption(this.contraption)) {
 			HasFragileContraption fragile = (HasFragileContraption) this.contraption;
 			if (this.level() != null
-				&& !this.level().isClientSide
+				&& !this.level().isClientSide()
 				&& HasFragileContraption.checkForIntersectingBlocks(this.level(), this.self, fragile)) {
 				fragile.createbigcannons$setBrokenDisassembly(true);
 				this.setContraptionMotion(Vec3.ZERO);

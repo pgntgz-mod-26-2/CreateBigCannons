@@ -14,7 +14,7 @@ import net.minecraft.core.Registry;
 import net.minecraft.network.PacketListener;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.packs.resources.ResourceManager;
@@ -34,24 +34,23 @@ public class MunitionPropertiesHandler {
 	private static final Map<Block, PropertiesTypeHandler<Block, ?>> BLOCK_PROPELLANT = new Reference2ReferenceOpenHashMap<>();
 	private static final Map<Item, PropertiesTypeHandler<Item, ?>> ITEM_PROPELLANT = new Reference2ReferenceOpenHashMap<>();
 
-    public static class ReloadListenerProjectiles extends SimpleJsonResourceReloadListener {
-        private static final Gson GSON = new Gson();
+    public static class ReloadListenerProjectiles extends SimpleJsonResourceReloadListener<JsonElement> {
 
         public static final ReloadListenerProjectiles INSTANCE = new ReloadListenerProjectiles();
 
         protected ReloadListenerProjectiles() {
-            super(GSON, "munition_properties/projectiles");
+            super(net.minecraft.util.ExtraCodecs.JSON, net.minecraft.resources.FileToIdConverter.json("munition_properties/projectiles"));
         }
 
         @Override
-        protected void apply(Map<ResourceLocation, JsonElement> map, ResourceManager resourceManager, ProfilerFiller profiler) {
+        protected void apply(Map<Identifier, JsonElement> map, ResourceManager resourceManager, ProfilerFiller profiler) {
             PROJECTILES.values().forEach(PropertiesTypeHandler::clearForReload);
 
-            for (Map.Entry<ResourceLocation, JsonElement> entry : map.entrySet()) {
+            for (Map.Entry<Identifier, JsonElement> entry : map.entrySet()) {
                 JsonElement element = entry.getValue();
                 if (!element.isJsonObject()) continue;
 				try {
-					ResourceLocation loc = entry.getKey();
+					Identifier loc = entry.getKey();
 					EntityType<?> type = CBCRegistryUtils.getOptionalEntityType(loc).orElseThrow(() -> {
 						return new JsonSyntaxException("Unknown entity type '" + loc + "'");
 					});
@@ -66,25 +65,23 @@ public class MunitionPropertiesHandler {
         }
     }
 
-	public static class ReloadListenerBlockPropellant extends SimpleJsonResourceReloadListener {
-
-		private static final Gson GSON = new Gson();
+	public static class ReloadListenerBlockPropellant extends SimpleJsonResourceReloadListener<JsonElement> {
 
 		public static final ReloadListenerBlockPropellant INSTANCE = new ReloadListenerBlockPropellant();
 
 		protected ReloadListenerBlockPropellant() {
-			super(GSON, "munition_properties/block_propellant");
+			super(net.minecraft.util.ExtraCodecs.JSON, net.minecraft.resources.FileToIdConverter.json("munition_properties/block_propellant"));
 		}
 
 		@Override
-		protected void apply(Map<ResourceLocation, JsonElement> map, ResourceManager resourceManager, ProfilerFiller profiler) {
+		protected void apply(Map<Identifier, JsonElement> map, ResourceManager resourceManager, ProfilerFiller profiler) {
 			BLOCK_PROPELLANT.values().forEach(PropertiesTypeHandler::clearForReload);
 
-			for (Map.Entry<ResourceLocation, JsonElement> entry : map.entrySet()) {
+			for (Map.Entry<Identifier, JsonElement> entry : map.entrySet()) {
 				JsonElement element = entry.getValue();
 				if (!element.isJsonObject()) continue;
 				try {
-					ResourceLocation loc = entry.getKey();
+					Identifier loc = entry.getKey();
 					Block block = CBCRegistryUtils.getOptionalBlock(loc).orElseThrow(() -> {
 						return new JsonSyntaxException("Unknown block '" + loc + "'");
 					});
@@ -99,25 +96,23 @@ public class MunitionPropertiesHandler {
 		}
 	}
 
-	public static class ReloadListenerItemPropellant extends SimpleJsonResourceReloadListener {
-
-		private static final Gson GSON = new Gson();
+	public static class ReloadListenerItemPropellant extends SimpleJsonResourceReloadListener<JsonElement> {
 
 		public static final ReloadListenerItemPropellant INSTANCE = new ReloadListenerItemPropellant();
 
 		protected ReloadListenerItemPropellant() {
-			super(GSON, "munition_properties/item_propellant");
+			super(net.minecraft.util.ExtraCodecs.JSON, net.minecraft.resources.FileToIdConverter.json("munition_properties/item_propellant"));
 		}
 
 		@Override
-		protected void apply(Map<ResourceLocation, JsonElement> map, ResourceManager resourceManager, ProfilerFiller profiler) {
+		protected void apply(Map<Identifier, JsonElement> map, ResourceManager resourceManager, ProfilerFiller profiler) {
 			ITEM_PROPELLANT.values().forEach(PropertiesTypeHandler::clearForReload);
 
-			for (Map.Entry<ResourceLocation, JsonElement> entry : map.entrySet()) {
+			for (Map.Entry<Identifier, JsonElement> entry : map.entrySet()) {
 				JsonElement element = entry.getValue();
 				if (!element.isJsonObject()) continue;
 				try {
-					ResourceLocation loc = entry.getKey();
+					Identifier loc = entry.getKey();
 					Item item = CBCRegistryUtils.getOptionalItem(loc).orElseThrow(() -> {
 						return new JsonSyntaxException("Unknown item '" + loc + "'");
 					});
@@ -160,7 +155,7 @@ public class MunitionPropertiesHandler {
 		buf.writeVarInt(handlers.size());
 		for (Map.Entry<TYPE, PropertiesTypeHandler<TYPE, ?>> entry : handlers.entrySet()) {
 			TYPE type = entry.getKey();
-			buf.writeResourceLocation(registry.getKey(type));
+			buf.writeIdentifier(registry.getKey(type));
 			entry.getValue().writeToNetwork(type, buf);
 		}
 	}
@@ -175,7 +170,7 @@ public class MunitionPropertiesHandler {
 		map.values().forEach(PropertiesTypeHandler::clearForReload);
 		int size = buf.readVarInt();
 		for (int i = 0; i < size; ++i) {
-			TYPE type = registry.get(buf.readResourceLocation());
+			TYPE type = registry.getValue(buf.readIdentifier());
 			map.get(type).loadFromNetwork(type, buf);
 		}
 	}

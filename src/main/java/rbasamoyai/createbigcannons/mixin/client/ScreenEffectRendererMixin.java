@@ -17,7 +17,7 @@ import rbasamoyai.createbigcannons.cannon_control.contraption.PitchOrientedContr
 @Mixin(ScreenEffectRenderer.class)
 public class ScreenEffectRendererMixin {
 
-    @WrapMethod(method = "getOverlayBlock")
+    @WrapMethod(method = "getViewBlockingStateAndPos")
     private static @Nullable Pair<BlockState, BlockPos> createbigcannons$getViewBlockingState(Player player, Operation<Pair<BlockState, BlockPos>> original) {
         if (player.getVehicle() instanceof PitchOrientedContraptionEntity poce && poce.getSeatPos(player) != null)
             return null;

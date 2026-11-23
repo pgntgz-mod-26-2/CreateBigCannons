@@ -5,7 +5,7 @@ import java.util.function.BiConsumer;
 
 import net.minecraft.core.HolderLookup;
 import net.minecraft.data.PackOutput;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.level.block.Block;
 import rbasamoyai.createbigcannons.crafting.BlockRecipe;
@@ -21,7 +21,7 @@ public class DrillBoringRecipeProvider extends BlockRecipeProvider {
 	}
 
 	@Override
-	protected void registerRecipes(BiConsumer<ResourceLocation, BlockRecipe> cons) {
+	protected void registerRecipes(BiConsumer<Identifier, BlockRecipe> cons) {
 		recipe(CBCBlocks.UNBORED_CAST_IRON_CANNON_BARREL.get(), CBCBlocks.CAST_IRON_CANNON_BARREL.get(), cons);
 		recipe(CBCBlocks.UNBORED_CAST_IRON_CANNON_CHAMBER.get(), CBCBlocks.CAST_IRON_CANNON_CHAMBER.get(), cons);
 		recipe(CBCBlocks.UNBORED_CAST_IRON_SLIDING_BREECH.get(), CBCBlocks.INCOMPLETE_CAST_IRON_SLIDING_BREECH.get(), cons);
@@ -58,27 +58,27 @@ public class DrillBoringRecipeProvider extends BlockRecipeProvider {
 		recipe(CBCBlocks.UNBORED_STEEL_AUTOCANNON_BREECH.get(), CBCBlocks.INCOMPLETE_STEEL_AUTOCANNON_BREECH.get(), cons);
 	}
 
-	protected void recipe(Block input, Block result, BiConsumer<ResourceLocation, BlockRecipe> cons) {
+	protected void recipe(Block input, Block result, BiConsumer<Identifier, BlockRecipe> cons) {
 		recipe(CBCRegistryUtils.getBlockLocation(result), input, result, cons);
 	}
 
-	protected void recipe(ResourceLocation id, Block input, Block result, BiConsumer<ResourceLocation, BlockRecipe> cons) {
+	protected void recipe(Identifier id, Block input, Block result, BiConsumer<Identifier, BlockRecipe> cons) {
 		recipe(id, input, result, true, cons);
 	}
 
-	protected void recipe(ResourceLocation id, Block input, Block result, boolean obeyFacing, BiConsumer<ResourceLocation, BlockRecipe> cons) {
+	protected void recipe(Identifier id, Block input, Block result, boolean obeyFacing, BiConsumer<Identifier, BlockRecipe> cons) {
         cons.accept(id, new DrillBoringBlockRecipe(BlockRecipeIngredient.of(input), result, obeyFacing));
 	}
 
-	protected void recipe(TagKey<Block> input, Block result, BiConsumer<ResourceLocation, BlockRecipe> cons) {
+	protected void recipe(TagKey<Block> input, Block result, BiConsumer<Identifier, BlockRecipe> cons) {
 		recipe(CBCRegistryUtils.getBlockLocation(result), input, result, cons);
 	}
 
-	protected void recipe(ResourceLocation id, TagKey<Block> input, Block result, BiConsumer<ResourceLocation, BlockRecipe> cons) {
+	protected void recipe(Identifier id, TagKey<Block> input, Block result, BiConsumer<Identifier, BlockRecipe> cons) {
 		recipe(id, input, result, true, cons);
 	}
 
-	protected void recipe(ResourceLocation id, TagKey<Block> input, Block result, boolean obeyFacing, BiConsumer<ResourceLocation, BlockRecipe> cons) {
+	protected void recipe(Identifier id, TagKey<Block> input, Block result, boolean obeyFacing, BiConsumer<Identifier, BlockRecipe> cons) {
         cons.accept(id, new DrillBoringBlockRecipe(BlockRecipeIngredient.of(input), result, obeyFacing));
 	}
 

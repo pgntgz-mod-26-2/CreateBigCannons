@@ -10,7 +10,7 @@ import javax.annotation.Nonnull;
 
 import net.minecraft.core.Registry;
 import net.minecraft.network.FriendlyByteBuf;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.tags.TagKey;
 
 public class MultiEntryTypeAndTagDataHolder<TYPE, VALUE> extends TypeAndTagDataHolder<TYPE, List<VALUE>> {
@@ -73,11 +73,11 @@ public class MultiEntryTypeAndTagDataHolder<TYPE, VALUE> extends TypeAndTagDataH
 	public void writeListsToNetwork(FriendlyByteBuf buf, BiConsumer<FriendlyByteBuf, VALUE> consumer) {
 		buf.writeVarInt(this.typeData.size());
 		for (Map.Entry<TYPE, List<VALUE>> entry : this.typeData.entrySet()) {
-			ResourceLocation key = this.registry.getKey(entry.getKey());
+			Identifier key = this.registry.getKey(entry.getKey());
 			buf.writeBoolean(key != null);
 			if (key == null)
 				continue;
-			buf.writeResourceLocation(key);
+			buf.writeIdentifier(key);
 			List<VALUE> list = entry.getValue();
 			buf.writeVarInt(list.size());
 			for (VALUE value : list)
@@ -85,11 +85,11 @@ public class MultiEntryTypeAndTagDataHolder<TYPE, VALUE> extends TypeAndTagDataH
 		}
 		buf.writeVarInt(this.tagData.size());
 		for (Map.Entry<TYPE, List<VALUE>> entry : this.tagData.entrySet()) {
-			ResourceLocation key = this.registry.getKey(entry.getKey());
+			Identifier key = this.registry.getKey(entry.getKey());
 			buf.writeBoolean(key != null);
 			if (key == null)
 				continue;
-			buf.writeResourceLocation(key);
+			buf.writeIdentifier(key);
 			List<VALUE> list = entry.getValue();
 			buf.writeVarInt(list.size());
 			for (VALUE value : list)
@@ -103,8 +103,8 @@ public class MultiEntryTypeAndTagDataHolder<TYPE, VALUE> extends TypeAndTagDataH
 		for (int i = 0; i < typeSize; ++i) {
 			if (!buf.readBoolean())
 				continue;
-			ResourceLocation location = buf.readResourceLocation();
-			TYPE type = this.registry.get(location);
+			Identifier location = buf.readIdentifier();
+			TYPE type = this.registry.getValue(location);
 			int size = buf.readVarInt();
 			for (int j = 0; j < size; ++j) {
 				VALUE value = consumer.apply(buf);
@@ -120,8 +120,8 @@ public class MultiEntryTypeAndTagDataHolder<TYPE, VALUE> extends TypeAndTagDataH
 		for (int i = 0; i < tagSize; ++i) {
 			if (!buf.readBoolean())
 				continue;
-			ResourceLocation location = buf.readResourceLocation();
-			TYPE type = this.registry.get(location);
+			Identifier location = buf.readIdentifier();
+			TYPE type = this.registry.getValue(location);
 			int size = buf.readVarInt();
 			for (int j = 0; j < size; ++j) {
 				VALUE value = consumer.apply(buf);

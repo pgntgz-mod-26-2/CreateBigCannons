@@ -10,11 +10,13 @@ import it.unimi.dsi.fastutil.objects.Reference2ObjectOpenHashMap;
 import net.minecraft.network.PacketListener;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.FileToIdConverter;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.server.packs.resources.SimpleJsonResourceReloadListener;
+import net.minecraft.util.ExtraCodecs;
 import net.minecraft.util.profiling.ProfilerFiller;
 import net.minecraft.world.entity.player.Player;
 import rbasamoyai.createbigcannons.multiloader.NetworkPlatform;
@@ -24,17 +26,16 @@ public class BigCannonMaterialPropertiesHandler {
 
 	private static final Map<BigCannonMaterial, BigCannonMaterialProperties> PROPERTIES = new Reference2ObjectOpenHashMap<>();
 
-	public static class ReloadListener extends SimpleJsonResourceReloadListener {
-		private static final Gson GSON = new Gson();
+	public static class ReloadListener extends SimpleJsonResourceReloadListener<JsonElement> {
 		public static final ReloadListener INSTANCE = new ReloadListener();
 
-		public ReloadListener() { super(GSON, "big_cannon_materials"); }
+		public ReloadListener() { super(ExtraCodecs.JSON, FileToIdConverter.json("big_cannon_materials")); }
 
 		@Override
-		protected void apply(Map<ResourceLocation, JsonElement> map, ResourceManager resourceManager, ProfilerFiller profiler) {
+		protected void apply(Map<Identifier, JsonElement> map, ResourceManager resourceManager, ProfilerFiller profiler) {
 			PROPERTIES.clear();
 
-			for (Map.Entry<ResourceLocation, JsonElement> entry : map.entrySet()) {
+			for (Map.Entry<Identifier, JsonElement> entry : map.entrySet()) {
 				JsonElement el = entry.getValue();
 				if (!el.isJsonObject()) continue;
 				try {
@@ -52,7 +53,7 @@ public class BigCannonMaterialPropertiesHandler {
 	public static void writeBuf(RegistryFriendlyByteBuf buf, ClientboundBigCannonMaterialPropertiesPacket pkt) {
 		buf.writeVarInt(pkt.properties.size());
 		for (Map.Entry<BigCannonMaterial, BigCannonMaterialProperties> entry : pkt.properties.entrySet()) {
-			buf.writeResourceLocation(entry.getKey().name());
+			buf.writeIdentifier(entry.getKey().name());
 			entry.getValue().writeBuf(buf);
 		}
 	}
@@ -61,7 +62,7 @@ public class BigCannonMaterialPropertiesHandler {
 		int sz = buf.readVarInt();
         Map<BigCannonMaterial, BigCannonMaterialProperties> properties = new Reference2ObjectOpenHashMap<>();
 		for (int i = 0; i < sz; ++i)
-			properties.put(BigCannonMaterial.fromName(buf.readResourceLocation()), BigCannonMaterialProperties.fromBuf(buf));
+			properties.put(BigCannonMaterial.fromName(buf.readIdentifier()), BigCannonMaterialProperties.fromBuf(buf));
         return new ClientboundBigCannonMaterialPropertiesPacket(properties);
 	}
 

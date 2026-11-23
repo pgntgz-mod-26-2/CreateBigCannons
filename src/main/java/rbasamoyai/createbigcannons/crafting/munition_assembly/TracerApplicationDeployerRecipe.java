@@ -3,7 +3,10 @@ package rbasamoyai.createbigcannons.crafting.munition_assembly;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.CraftingBookCategory;
+import net.minecraft.world.item.crafting.PlacementInfo;
 import net.minecraft.world.item.crafting.Recipe;
+import net.minecraft.world.item.crafting.RecipeBookCategories;
+import net.minecraft.world.item.crafting.RecipeBookCategory;
 import net.minecraft.world.item.crafting.RecipeInput;
 import net.minecraft.world.item.crafting.RecipeSerializer;
 import net.minecraft.world.item.crafting.RecipeType;
@@ -41,9 +44,8 @@ public class TracerApplicationDeployerRecipe implements Recipe<RecipeInput> { //
 		return false;
 	}
 
-	@Override public ItemStack assemble(RecipeInput inv, HolderLookup.Provider registries) { return this.getResultItem(registries); }
+	@Override public ItemStack assemble(RecipeInput inv) { return this.getResultItem(null); }
 
-	@Override
 	public ItemStack getResultItem(HolderLookup.Provider registries) {
 		ItemStack result = this.munition.copy();
 		result.setCount(1);
@@ -55,9 +57,14 @@ public class TracerApplicationDeployerRecipe implements Recipe<RecipeInput> { //
 		return result;
 	}
 
-	@Override public boolean canCraftInDimensions(int width, int height) { return true; }
+	@Override public boolean showNotification() { return false; }
+	@Override public String group() { return ""; }
+	@Override public PlacementInfo placementInfo() { return PlacementInfo.NOT_PLACEABLE; }
+	@Override public RecipeBookCategory recipeBookCategory() { return RecipeBookCategories.CRAFTING_MISC; }
 
-	@Override public RecipeSerializer<?> getSerializer() { return CBCRecipeTypes.TRACER_APPLICATION_DEPLOYER.getSerializer(); }
-	@Override public RecipeType<?> getType() { return CBCRecipeTypes.TRACER_APPLICATION_DEPLOYER.getType(); }
+	@SuppressWarnings("unchecked")
+	@Override public RecipeSerializer<TracerApplicationDeployerRecipe> getSerializer() { return (RecipeSerializer<TracerApplicationDeployerRecipe>) CBCRecipeTypes.TRACER_APPLICATION_DEPLOYER.getSerializer(); }
+	@SuppressWarnings("unchecked")
+	@Override public RecipeType<TracerApplicationDeployerRecipe> getType() { return (RecipeType<TracerApplicationDeployerRecipe>) (RecipeType<?>) CBCRecipeTypes.TRACER_APPLICATION_DEPLOYER.getType(); }
 
 }

@@ -10,7 +10,7 @@ import it.unimi.dsi.fastutil.objects.Reference2ObjectOpenHashMap;
 import net.minecraft.network.PacketListener;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.packs.resources.ResourceManager;
@@ -24,17 +24,16 @@ public class AutocannonMaterialPropertiesHandler {
 
 	private static final Map<AutocannonMaterial, AutocannonMaterialProperties> PROPERTIES = new Reference2ObjectOpenHashMap<>();
 
-	public static class ReloadListener extends SimpleJsonResourceReloadListener {
-		private static final Gson GSON = new Gson();
+	public static class ReloadListener extends SimpleJsonResourceReloadListener<JsonElement> {
 		public static final ReloadListener INSTANCE = new ReloadListener();
 
-		public ReloadListener() { super(GSON, "autocannon_materials"); }
+		public ReloadListener() { super(net.minecraft.util.ExtraCodecs.JSON, net.minecraft.resources.FileToIdConverter.json("autocannon_materials")); }
 
 		@Override
-		protected void apply(Map<ResourceLocation, JsonElement> map, ResourceManager resourceManager, ProfilerFiller profiler) {
+		protected void apply(Map<Identifier, JsonElement> map, ResourceManager resourceManager, ProfilerFiller profiler) {
 			PROPERTIES.clear();
 
-			for (Map.Entry<ResourceLocation, JsonElement> entry : map.entrySet()) {
+			for (Map.Entry<Identifier, JsonElement> entry : map.entrySet()) {
 				JsonElement el = entry.getValue();
 				if (!el.isJsonObject()) continue;
 				try {
@@ -52,7 +51,7 @@ public class AutocannonMaterialPropertiesHandler {
 	public static void writeBuf(RegistryFriendlyByteBuf buf, ClientboundAutocannonMaterialPropertiesPacket pkt) {
 		buf.writeVarInt(pkt.properties.size());
 		for (Map.Entry<AutocannonMaterial, AutocannonMaterialProperties> entry : pkt.properties.entrySet()) {
-			buf.writeResourceLocation(entry.getKey().name());
+			buf.writeIdentifier(entry.getKey().name());
 			entry.getValue().writeBuf(buf);
 		}
 	}
@@ -61,7 +60,7 @@ public class AutocannonMaterialPropertiesHandler {
         Map<AutocannonMaterial, AutocannonMaterialProperties> properties = new Reference2ObjectOpenHashMap<>();
 		int sz = buf.readVarInt();
 		for (int i = 0; i < sz; ++i)
-			properties.put(AutocannonMaterial.fromName(buf.readResourceLocation()), AutocannonMaterialProperties.fromBuf(buf));
+			properties.put(AutocannonMaterial.fromName(buf.readIdentifier()), AutocannonMaterialProperties.fromBuf(buf));
         return new ClientboundAutocannonMaterialPropertiesPacket(properties);
 	}
 

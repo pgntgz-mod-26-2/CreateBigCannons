@@ -21,7 +21,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -39,7 +39,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.ProjectileWeaponItem;
-import net.minecraft.world.level.GameRules;
+import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.gameevent.GameEvent;
@@ -97,7 +97,7 @@ public class CannonCarriageEntity extends Entity implements ControlPitchContrapt
 
 	@Nullable
 	@Override
-	public ResourceLocation getTypeId() { return CreateBigCannons.resource("cannon_carriage"); }
+	public Identifier getTypeId() { return CreateBigCannons.resource("cannon_carriage"); }
 
 	@Override
 	protected void defineSynchedData(SynchedEntityData.Builder builder) {
@@ -137,9 +137,9 @@ public class CannonCarriageEntity extends Entity implements ControlPitchContrapt
 
 		this.previousWheelState = this.getWheelState();
 
-		if (this.isControlledByLocalInstance()) {
+		if (this.isLocalInstanceAuthoritative()) {
 			this.moveCarriage();
-			if (this.level().isClientSide) {
+			if (this.level().isClientSide()) {
 				this.controlCarriage();
 				NetworkPlatform.sendToServer(ServerboundCarriageWheelPacket.entity(this));
 			}
@@ -239,7 +239,6 @@ public class CannonCarriageEntity extends Entity implements ControlPitchContrapt
 		return weight <= 0.0f ? 1 : CBCBigCannonMaterials.CAST_IRON.properties().weight() * 5 / weight; // Base weight is a 5 long cast iron cannon.
 	}
 
-	@Override
 	public void lerpTo(double lerpX, double lerpY, double lerpZ, float lerpYRot, float lerpXRot, int lerpSteps) {
 		this.lerpX = lerpX;
 		this.lerpY = lerpY;
@@ -250,7 +249,7 @@ public class CannonCarriageEntity extends Entity implements ControlPitchContrapt
 	}
 
 	private void tickLerp() {
-		if (this.isControlledByLocalInstance()) {
+		if (this.isLocalInstanceAuthoritative()) {
 			this.lerpSteps = 0;
 			this.syncPacketPositionCodec(this.getX(), this.getY(), this.getZ());
 		}
@@ -276,16 +275,15 @@ public class CannonCarriageEntity extends Entity implements ControlPitchContrapt
 		this.inputPitch = inputPitch;
 	}
 
-	@Override
-	public InteractionResult interact(Player player, InteractionHand hand) {
-		InteractionResult ret = super.interact(player, hand);
+	public InteractionResult interact(Player player, InteractionHand hand, Vec3 location) {
+		InteractionResult ret = super.interact(player, hand, location);
 		if (ret.consumesAction()) return ret;
 		Level level = this.level();
 
 		ItemStack stack = player.getItemInHand(hand);
 		if (player.isSecondaryUseActive()) {
 			if (stack.isEmpty() && this.isCannonRider()) {
-				if (!level.isClientSide) {
+				if (!level.isClientSide()) {
 					this.setCannonRider(false);
 					ItemStack resultStack = Items.SADDLE.getDefaultInstance();
 					if (!player.addItem(resultStack) && !player.isCreative()) {
@@ -296,7 +294,7 @@ public class CannonCarriageEntity extends Entity implements ControlPitchContrapt
 						}
 					}
 				}
-				return InteractionResult.sidedSuccess(level.isClientSide);
+				return level.isClientSide() ? InteractionResult.SUCCESS : InteractionResult.SUCCESS_SERVER;
 			}
 			return InteractionResult.PASS;
 		}
@@ -304,13 +302,13 @@ public class CannonCarriageEntity extends Entity implements ControlPitchContrapt
 		if (stack.isEmpty()) {
 			if (this.hasPlayerController() || this.isUnderWater() || player.isUnderWater())
 				return InteractionResult.PASS;
-			if (level.isClientSide) return InteractionResult.SUCCESS;
+			if (level.isClientSide()) return InteractionResult.SUCCESS;
 			if (!this.canTurnCannon())
 				return player.startRiding(this.cannonContraption) ? InteractionResult.CONSUME : InteractionResult.PASS;
 			return player.startRiding(this) ? InteractionResult.CONSUME : InteractionResult.PASS;
 		}
 		if (AllItems.WRENCH.isIn(stack)) {
-			if (!level.isClientSide) this.disassemble();
+			if (!level.isClientSide()) this.disassemble();
 
 			Direction dir = this.getDirection();
 			BlockPos placePos = this.blockPosition();
@@ -322,17 +320,17 @@ public class CannonCarriageEntity extends Entity implements ControlPitchContrapt
 					.setValue(CannonCarriageBlock.SADDLED, this.isCannonRider()), 11);
 			}
 
-			return InteractionResult.sidedSuccess(level.isClientSide);
+			return level.isClientSide() ? InteractionResult.SUCCESS : InteractionResult.SUCCESS_SERVER;
 		}
 		if (stack.is(Items.SADDLE) && !this.isCannonRider()) {
-			if (!level.isClientSide) {
+			if (!level.isClientSide()) {
 				this.setCannonRider(true);
 				if (!player.isCreative()) stack.shrink(1);
 			}
-			level.playSound(player, this, SoundEvents.HORSE_SADDLE, SoundSource.NEUTRAL, 0.5F, 1.0F);
-			return InteractionResult.sidedSuccess(level.isClientSide);
+			level.playSound(player, this.blockPosition(), SoundEvents.HORSE_SADDLE.value(), SoundSource.NEUTRAL, 0.5F, 1.0F);
+			return level.isClientSide() ? InteractionResult.SUCCESS : InteractionResult.SUCCESS_SERVER;
 		}
-		return super.interact(player, hand);
+		return super.interact(player, hand, location);
 	}
 
 	protected boolean canTurnCannon() {
@@ -341,7 +339,7 @@ public class CannonCarriageEntity extends Entity implements ControlPitchContrapt
 
 	@Override
 	protected boolean canAddPassenger(Entity entity) {
-		if (entity.getType() == EntityType.PLAYER) return !this.hasPlayerController();
+		if (entity instanceof Player) return !this.hasPlayerController();
 		return entity.getType() == CBCEntityTypes.PITCH_ORIENTED_CONTRAPTION.get() && this.cannonContraption == null;
 	}
 
@@ -350,7 +348,7 @@ public class CannonCarriageEntity extends Entity implements ControlPitchContrapt
 	}
 
 	public void trySettingFireRateCarriage(int fireRateAdjustment) {
-		if (!this.level().isClientSide && this.cannonContraption != null && this.cannonContraption.getContraption() instanceof MountedAutocannonContraption autocannon)
+		if (!this.level().isClientSide() && this.cannonContraption != null && this.cannonContraption.getContraption() instanceof MountedAutocannonContraption autocannon)
 			autocannon.trySettingFireRateCarriage(fireRateAdjustment);
 	}
 
@@ -373,7 +371,7 @@ public class CannonCarriageEntity extends Entity implements ControlPitchContrapt
     }
 
 	@Override
-	public boolean canBeCollidedWith() {
+	public boolean canBeCollidedWith(Entity entity) {
 		return true;
 	}
 
@@ -423,7 +421,7 @@ public class CannonCarriageEntity extends Entity implements ControlPitchContrapt
             float deltaYaw = Mth.degreesDifference(this.getYRot(), this.cannonContraption.yaw);
 			this.setYRot(this.getYRot() + deltaYaw);
 
-            if (this.level().isClientSide) {
+            if (this.level().isClientSide()) {
                 Vector4f newState = this.getWheelState();
                 float f = deltaYaw * 7;
                 newState.add(f, f, f, f);
@@ -434,9 +432,9 @@ public class CannonCarriageEntity extends Entity implements ControlPitchContrapt
 	}
 
 	@Override
-	public boolean hurt(DamageSource source, float damage) {
-		if (this.isInvulnerableTo(source)) return false;
-		if (this.level().isClientSide || this.isRemoved()) return true;
+	public boolean hurtServer(net.minecraft.server.level.ServerLevel level, DamageSource source, float damage) {
+		if (this.isInvulnerableToBase(source)) return false;
+		if (this.isRemoved()) return true;
 		this.setHurtDir(-this.getHurtDir());
 		this.setHurtTime(10);
 		this.setDamage(this.getDamage() + damage * 10.0f);
@@ -444,9 +442,9 @@ public class CannonCarriageEntity extends Entity implements ControlPitchContrapt
 		this.gameEvent(GameEvent.ENTITY_DAMAGE, source.getEntity());
 		boolean flag = source.getEntity() instanceof Player player && player.getAbilities().instabuild;
 		if (flag || this.getDamage() > 40.0F) {
-			if (!flag && this.level().getGameRules().getBoolean(GameRules.RULE_DOENTITYDROPS)) {
-				this.spawnAtLocation(CBCBlocks.CANNON_CARRIAGE.asStack());
-				if (this.isCannonRider()) this.spawnAtLocation(Items.SADDLE);
+			if (!flag && level.getGameRules().get(GameRules.ENTITY_DROPS)) {
+				this.spawnAtLocation(level, CBCBlocks.CANNON_CARRIAGE.asStack());
+				if (this.isCannonRider()) this.spawnAtLocation(level, Items.SADDLE);
 			}
 			this.disassemble();
 		}
@@ -497,30 +495,32 @@ public class CannonCarriageEntity extends Entity implements ControlPitchContrapt
 	}
 
 	@Override
-	protected void readAdditionalSaveData(CompoundTag tag) {
-		this.setDamage(tag.getFloat("Damage"));
-		this.setHurtTime(tag.getInt("HurtTime"));
-		this.setHurtDir(tag.getInt("HurtDir"));
-		this.setCannonRider(tag.getBoolean("CannonRider"));
+	protected void readAdditionalSaveData(net.minecraft.world.level.storage.ValueInput input) {
+		this.setDamage(input.getFloatOr("Damage", 0f));
+		this.setHurtTime(input.getIntOr("HurtTime", 0));
+		this.setHurtDir(input.getIntOr("HurtDir", 1));
+		this.setCannonRider(input.getBooleanOr("CannonRider", false));
 
-		ListTag wheelStateTag = tag.getList("WheelState", Tag.TAG_FLOAT);
-		this.setWheelState(new Vector4f(wheelStateTag.getFloat(0), wheelStateTag.getFloat(1), wheelStateTag.getFloat(2), wheelStateTag.getFloat(3)));
+		List<Float> wheelList = input.read("WheelState", com.mojang.serialization.Codec.FLOAT.listOf()).orElse(List.of());
+		if (wheelList.size() >= 4) {
+			this.setWheelState(new Vector4f(wheelList.get(0), wheelList.get(1), wheelList.get(2), wheelList.get(3)));
+		}
 	}
 
 	@Override
-	protected void addAdditionalSaveData(CompoundTag tag) {
-		tag.putFloat("Damage", this.getDamage());
-		tag.putInt("HurtTime", this.getHurtTime());
-		tag.putInt("HurtDir", this.getHurtDir());
-		tag.putBoolean("CannonRider", this.isCannonRider());
+	protected void addAdditionalSaveData(net.minecraft.world.level.storage.ValueOutput output) {
+		output.putFloat("Damage", this.getDamage());
+		output.putInt("HurtTime", this.getHurtTime());
+		output.putInt("HurtDir", this.getHurtDir());
+		output.putBoolean("CannonRider", this.isCannonRider());
 
-		ListTag wheelStateTag = new ListTag();
 		Vector4f wheelState = this.getWheelState();
-		wheelStateTag.add(FloatTag.valueOf(Mth.wrapDegrees(wheelState.x())));
-		wheelStateTag.add(FloatTag.valueOf(Mth.wrapDegrees(wheelState.y())));
-		wheelStateTag.add(FloatTag.valueOf(Mth.wrapDegrees(wheelState.z())));
-		wheelStateTag.add(FloatTag.valueOf(Mth.wrapDegrees(wheelState.w())));
-		tag.put("WheelState", wheelStateTag);
+		output.store("WheelState", com.mojang.serialization.Codec.FLOAT.listOf(), List.of(
+			Mth.wrapDegrees(wheelState.x()),
+			Mth.wrapDegrees(wheelState.y()),
+			Mth.wrapDegrees(wheelState.z()),
+			Mth.wrapDegrees(wheelState.w())
+		));
 	}
 
 	@Override

@@ -5,7 +5,7 @@ import javax.annotation.Nullable;
 import com.simibubi.create.AllShapes;
 import com.simibubi.create.content.equipment.wrench.IWrenchable;
 
-import net.createmod.catnip.math.VoxelShaper;
+import net.createmod.catnip.api.math.VoxelShaper;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Direction.Axis;
@@ -15,7 +15,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.stats.Stats;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.ItemInteractionResult;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.Projectile;
@@ -107,7 +107,7 @@ public class PowderChargeBlock extends RotatedPillarBlock implements IWrenchable
 	public BlockState getStateForPlacement(BlockPlaceContext context) {
 		ItemStack itemStack = context.getItemInHand();
 		boolean waterlogged = context.getLevel().getFluidState(context.getClickedPos()).getType() == Fluids.WATER;
-		boolean damp = (itemStack.getOrDefault(CBCDataComponents.DAMP, false) || waterlogged) && !context.getLevel().dimensionType().ultraWarm();
+		boolean damp = (itemStack.getOrDefault(CBCDataComponents.DAMP, false) || waterlogged) && !context.getLevel().environmentAttributes().getValue(net.minecraft.world.attribute.EnvironmentAttributes.WATER_EVAPORATES, context.getClickedPos());
 		return super.getStateForPlacement(context).setValue(DAMP, damp).setValue(WATERLOGGED, waterlogged);
 	}
 
@@ -218,7 +218,7 @@ public class PowderChargeBlock extends RotatedPillarBlock implements IWrenchable
 
 	@Override
 	public void createbigcannons$onBlockExplode(Level level, BlockPos pos, BlockState state, Explosion explosion) {
-		if (!level.isClientSide && !BigCannonMunitionBlock.doesntIgnite(state))
+		if (!level.isClientSide() && !BigCannonMunitionBlock.doesntIgnite(state))
 			this.spawnPrimedPropellant(level, pos, state);
 	}
 
@@ -232,7 +232,7 @@ public class PowderChargeBlock extends RotatedPillarBlock implements IWrenchable
 
 	// Adapted from TntBlock#use
 	@Override
-	public ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hitResult) {
+	public InteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hitResult) {
 		ItemStack itemStack = player.getItemInHand(hand);
 		if (!isPropellantIgniter(itemStack, player) || BigCannonMunitionBlock.doesntIgnite(state))
 			return super.useItemOn(stack, state, level, pos, player, hand, hitResult);
@@ -242,22 +242,22 @@ public class PowderChargeBlock extends RotatedPillarBlock implements IWrenchable
 		Item item = itemStack.getItem();
 		if (!player.isCreative()) {
 			if (itemStack.is(Items.FLINT_AND_STEEL)) {
-                stack.hurtAndBreak(1, player, LivingEntity.getSlotForHand(hand));
+                stack.hurtAndBreak(1, player, hand == InteractionHand.MAIN_HAND ? net.minecraft.world.entity.EquipmentSlot.MAINHAND : net.minecraft.world.entity.EquipmentSlot.OFFHAND);
 			} else {
 				itemStack.shrink(1);
 			}
 		}
 		player.awardStat(Stats.ITEM_USED.get(item));
-		return ItemInteractionResult.sidedSuccess(level.isClientSide);
+		return InteractionResult.SUCCESS;
 	}
 
 	// Adapted from TntBlock#onProjectileHit
 	@Override
 	public void onProjectileHit(Level level, BlockState state, BlockHitResult hit, Projectile projectile) {
-		if (level.isClientSide)
+		if (!(level instanceof net.minecraft.server.level.ServerLevel slevel))
 			return;
 		BlockPos blockPos = hit.getBlockPos();
-		if (!projectile.isOnFire() || !projectile.mayInteract(level, blockPos) || BigCannonMunitionBlock.doesntIgnite(state))
+		if (!projectile.isOnFire() || !projectile.mayInteract(slevel, blockPos) || BigCannonMunitionBlock.doesntIgnite(state))
 			return;
 		this.spawnPrimedPropellant(level, blockPos, state);
 		level.removeBlock(blockPos, false);
@@ -268,8 +268,8 @@ public class PowderChargeBlock extends RotatedPillarBlock implements IWrenchable
 	}
 
 	@Override
-	public ItemStack getCloneItemStack(LevelReader level, BlockPos pos, BlockState state) {
-		ItemStack result = super.getCloneItemStack(level, pos, state);
+	public ItemStack getCloneItemStack(LevelReader level, BlockPos pos, BlockState state, boolean includeData) {
+		ItemStack result = super.getCloneItemStack(level, pos, state, includeData);
 		if (state.getValue(DAMP))
 			result.set(CBCDataComponents.DAMP, true);
 		return result;
@@ -291,13 +291,14 @@ public class PowderChargeBlock extends RotatedPillarBlock implements IWrenchable
 	}
 
     @Override
-    public void onCaughtFire(BlockState state, Level level, BlockPos pos, @Nullable Direction direction, @Nullable LivingEntity igniter) {
+    public boolean onCaughtFire(BlockState state, Level level, BlockPos pos, @Nullable Direction direction, @Nullable LivingEntity igniter) {
         this.spawnPrimedPropellant(level, pos, state);
         level.removeBlock(pos, false);
+        return true;
     }
 
     @Override
-    public void onBlockExploded(BlockState state, Level level, BlockPos pos, Explosion explosion) {
+    public void onBlockExploded(BlockState state, net.minecraft.server.level.ServerLevel level, BlockPos pos, Explosion explosion) {
         this.createbigcannons$onBlockExplode(level, pos, state, explosion);
         super.onBlockExploded(state, level, pos, explosion);
     }

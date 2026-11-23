@@ -19,7 +19,7 @@ public class APAutocannonRoundItem extends AutocannonRoundItem {
 
     @Override
     public AbstractAutocannonProjectile getAutocannonProjectile(ItemStack stack, Level level) {
-        return CBCEntityTypes.AP_AUTOCANNON.create(level);
+        return CBCEntityTypes.AP_AUTOCANNON.get().create(level, net.minecraft.world.entity.EntitySpawnReason.TRIGGERED);
     }
 
 	@Nonnull

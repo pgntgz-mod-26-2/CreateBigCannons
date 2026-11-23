@@ -5,14 +5,11 @@ import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import com.simibubi.create.foundation.particle.ICustomParticleData;
 
-import net.minecraft.client.particle.ParticleProvider;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleType;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
 import rbasamoyai.createbigcannons.index.CBCParticleTypes;
 
 public record ShellExplosionCloudParticleData(float scale, boolean isPlume) implements ParticleOptions,
@@ -38,12 +35,6 @@ public record ShellExplosionCloudParticleData(float scale, boolean isPlume) impl
         return STREAM_CODEC;
     }
 
-    @OnlyIn(Dist.CLIENT)
-	@Override
-	public ParticleProvider<ShellExplosionCloudParticleData> getFactory() {
-		return new ShellExplosionCloudParticle.Provider();
-	}
-
-	@Override public ParticleType<?> getType() { return CBCParticleTypes.SHELL_EXPLOSION_CLOUD.get(); }
+@Override public ParticleType<?> getType() { return CBCParticleTypes.SHELL_EXPLOSION_CLOUD.get(); }
 
 }

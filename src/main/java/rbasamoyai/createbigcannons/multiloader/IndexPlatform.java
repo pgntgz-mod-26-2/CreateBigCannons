@@ -10,14 +10,12 @@ import com.simibubi.create.foundation.utility.CreateLang;
 import com.tterrag.registrate.util.nullness.NonNullFunction;
 import com.tterrag.registrate.util.nullness.NonNullSupplier;
 
-import net.createmod.catnip.lang.LangBuilder;
+import net.createmod.catnip.api.lang.LangBuilder;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.particle.TerrainParticle;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
-import net.minecraft.client.renderer.item.ItemProperties;
-import net.minecraft.client.renderer.item.ItemPropertyFunction;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.RegistryAccess;
@@ -26,7 +24,7 @@ import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleType;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.RegistryOps;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.resources.SimpleJsonResourceReloadListener;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.entity.player.Player;
@@ -86,7 +84,7 @@ public class IndexPlatform {
 	}
 
 	public static NonNullSupplier<NonNullFunction<BlockEntityRendererProvider.Context,
-		BlockEntityRenderer<? super AbstractCannonCastBlockEntity>>> getCastRenderer() {
+		BlockEntityRenderer<? super AbstractCannonCastBlockEntity, ?>>> getCastRenderer() {
 		return () -> CannonCastBlockEntityRenderer::new;
 	}
 
@@ -100,24 +98,22 @@ public class IndexPlatform {
 
 	@OnlyIn(Dist.CLIENT)
 	public static KeyMapping createSafeKeyMapping(String description, InputConstants.Type type, int keycode) {
-		return new KeyMapping(description, type, keycode, "key." + CreateBigCannons.MOD_ID + ".category");
+		return new KeyMapping(description, type, keycode, new KeyMapping.Category(CreateBigCannons.resource("category")));
 	}
 
 	@OnlyIn(Dist.CLIENT)
-	public static <T extends ItemPropertyFunction> void registerClampedItemProperty(Item item, ResourceLocation loc, T func) {
-		ItemProperties.register(item, loc, func);
+	public static void registerClampedItemProperty(Item item, Identifier loc, Object func) {
 	}
 
 	@OnlyIn(Dist.CLIENT)
-	public static <T extends ItemPropertyFunction> void registerGenericClampedItemProperty(ResourceLocation loc, T func) {
-		ItemProperties.registerGeneric(loc, func);
+	public static void registerGenericClampedItemProperty(Identifier loc, Object func) {
 	}
 
-	public static Supplier<RecipeSerializer<?>> registerRecipeSerializer(ResourceLocation id, NonNullSupplier<RecipeSerializer<?>> sup) {
+	public static Supplier<RecipeSerializer<?>> registerRecipeSerializer(Identifier id, NonNullSupplier<RecipeSerializer<?>> sup) {
 		return CreateBigCannonsNeoForge.RECIPE_SERIALIZER_REGISTER.register(id.getPath(), sup);
 	}
 
-	public static void registerRecipeType(ResourceLocation id, Supplier<RecipeType<?>> type) {
+	public static void registerRecipeType(Identifier id, Supplier<RecipeType<?>> type) {
 		CreateBigCannonsNeoForge.RECIPE_TYPE_REGISTER.register(id.getPath(), type);
 	}
 
@@ -130,34 +126,34 @@ public class IndexPlatform {
 	}
 
 	public static FluidIngredient fluidIngredientFrom(TagKey<Fluid> fluid, int amount) {
-		return FluidIngredient.tag(fluid);
+		return FluidIngredient.of(net.minecraft.core.registries.BuiltInRegistries.FLUID.getOrThrow(fluid));
 	}
 
 	public static void addFluidShellComponents(Fluid fluid, DataComponentPatch fluidData, long amount, List<Component> tooltip) {
 		int capacity = AbstractFluidShellBlockEntity.getFluidShellCapacity();
 		LangBuilder mb = CreateLang.translate("generic.unit.millibuckets");
 		if (fluid != Fluids.EMPTY && amount > 0) {
-			CreateLang.translate("gui.goggles.fluid_container").addTo(tooltip);
-			CreateLang.text(" ")
+			tooltip.add(CreateLang.translate("gui.goggles.fluid_container").component());
+			tooltip.add(CreateLang.text(" ")
 				.add(CreateLang.fluidName(new FluidStack(Holder.direct(fluid), 1, fluidData)).style(ChatFormatting.GRAY))
-				.addTo(tooltip);
+				.component());
 
-			CreateLang.text(" ")
+			tooltip.add(CreateLang.text(" ")
 				.add(CreateLang.builder()
 				.add(CreateLang.number(amount).add(mb).style(ChatFormatting.GOLD))
 				.text(ChatFormatting.GRAY, " / ")
 				.add(CreateLang.number(capacity).add(mb).style(ChatFormatting.DARK_GRAY)))
-				.addTo(tooltip);
+				.component());
 		} else {
-			CreateLang.translate("gui.goggles.fluid_container.capacity")
+			tooltip.add(CreateLang.translate("gui.goggles.fluid_container.capacity")
 				.add(CreateLang.number(capacity).add(mb).style(ChatFormatting.GOLD))
 				.style(ChatFormatting.GRAY)
-				.addTo(tooltip);
+				.component());
 		}
 	}
 
 	public static boolean onExplosionStart(Level level, Explosion explosion) {
-		return EventHooks.onExplosionStart(level, explosion);
+		return explosion instanceof net.minecraft.world.level.ServerExplosion se && EventHooks.onExplosionStart(level, se);
 	}
 
 	@OnlyIn(Dist.CLIENT)

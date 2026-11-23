@@ -237,10 +237,10 @@ public class MountedBigCannonContraption extends AbstractMountedCannonContraptio
 		BlockPos endPos = this.startPos.relative(this.initialOrientation.getOpposite());
 		if (this.presentBlockEntities.get(endPos) instanceof QuickfiringBreechBlockEntity qfbreech) {
             qfbreech.tickAnimation();
-            if (level.isClientSide && this.getBlockEntityClientSide(endPos) instanceof QuickfiringBreechBlockEntity qfbreech1)
+            if (level.isClientSide() && this.getBlockEntityClientSide(endPos) instanceof QuickfiringBreechBlockEntity qfbreech1)
                 qfbreech1.tickAnimation();
         }
-		if (!level.isClientSide && this.isDropMortar() && this.mortarDelay > 0) {
+		if (!level.isClientSide() && this.isDropMortar() && this.mortarDelay > 0) {
 			--this.mortarDelay;
 			if (this.mortarDelay == 0) this.actuallyFireDropMortar();
 		}
@@ -477,7 +477,7 @@ public class MountedBigCannonContraption extends AbstractMountedCannonContraptio
 		this.hasFired = true;
 
 		float soundPower = Mth.clamp(propelCtx.chargesUsed / 16f, 0, 1);
-		float tone = 2 + soundPower * -8 + level.random.nextFloat() * 4f - 2f;
+		float tone = 2 + soundPower * -8 + level.getRandom().nextFloat() * 4f - 2f;
 		float pitch = (float) Mth.clamp(Math.pow(2, tone / 12f), 0, 2);
 		double shakeDistance = propelCtx.chargesUsed * CBCConfigs.server().cannons.bigCannonBlastDistanceMultiplier.getF();
 		float volume = 10 + soundPower * 30;
@@ -488,19 +488,19 @@ public class MountedBigCannonContraption extends AbstractMountedCannonContraptio
 		CannonBlastWaveEffectParticleData blastEffect = new CannonBlastWaveEffectParticleData(shakeDistance,
 			CBCRegistryUtils.getSoundEventRegistry().wrapAsHolder(CBCSoundEvents.FIRE_BIG_CANNON.getMainEvent()), SoundSource.BLOCKS,
 			volume, pitch, 2, propelCtx.chargesUsed);
-		Packet<?> blastWavePacket = new ClientboundLevelParticlesPacket(blastEffect, true, plumePos.x, plumePos.y, plumePos.z, 0, 0, 0, 1, 0);
+		Packet<?> blastWavePacket = new ClientboundLevelParticlesPacket(blastEffect, true, false, plumePos.x, plumePos.y, plumePos.z, 0, 0, 0, 1, 0);
 
 		double blastDistSqr = volume * volume * 256 * 1.21;
         Vec3 plumeDir = CBCCompatTransformers.transformLocationNormal(level, this.entity.blockPosition(), vec);
 		for (ServerPlayer player : level.players()) {
-			level.sendParticles(player, plumeParticle, true, plumePos.x, plumePos.y, plumePos.z, 0, plumeDir.x, plumeDir.y, plumeDir.z, 1.0f);
+			level.sendParticles(player, plumeParticle, true, false, plumePos.x, plumePos.y, plumePos.z, 0, plumeDir.x, plumeDir.y, plumeDir.z, 1.0f);
 			if (player.distanceToSqr(plumePos.x, plumePos.y, plumePos.z) < blastDistSqr)
 				player.connection.send(blastWavePacket);
 		}
 
 		if (projectile != null && CBCConfigs.server().munitions.projectilesCanChunkload.get()) {
-            ChunkPos cpos1 = new ChunkPos(CBCCompatTransformers.transformBlockPos(level, BlockPos.containing(projectile.position())));
-			RitchiesProjectileLib.queueForceLoad(level, cpos1.x, cpos1.z);
+            ChunkPos cpos1 = ChunkPos.containing(CBCCompatTransformers.transformBlockPos(level, BlockPos.containing(projectile.position())));
+			RitchiesProjectileLib.queueForceLoad(level, cpos1.x(), cpos1.z());
 		}
 	}
 
@@ -600,7 +600,7 @@ public class MountedBigCannonContraption extends AbstractMountedCannonContraptio
 	@Override
 	public void addPassengersToWorld(Level world, StructureTransform transform, List<Entity> seatedEntities) {
 		super.addPassengersToWorld(world, transform, seatedEntities);
-		if (!world.isClientSide && this.isDropMortar() && this.cachedMortarRound != null && !this.cachedMortarRound.isEmpty() && this.entity != null) {
+		if (!world.isClientSide() && this.isDropMortar() && this.cachedMortarRound != null && !this.cachedMortarRound.isEmpty() && this.entity != null) {
 			Vec3 pos = this.entity.toGlobalVector(Vec3.atCenterOf(this.startPos), 0);
 			world.addFreshEntity(new ItemEntity(world, pos.x, pos.y, pos.z, this.cachedMortarRound.copy()));
 		}
@@ -622,8 +622,8 @@ public class MountedBigCannonContraption extends AbstractMountedCannonContraptio
 		tag.putString("CannonMaterial", this.cannonMaterial == null ? CBCBigCannonMaterials.CAST_IRON.name().toString() : this.cannonMaterial.name().toString());
 		if (this.hasWeldedPenalty) tag.putBoolean("WeldedCannon", true);
 		if (this.mortarDelay > 0) tag.putInt("MortarDelay", this.mortarDelay);
-		if (this.cachedMortarRound != null)
-			tag.put("CachedMortarRound", this.cachedMortarRound.saveOptional(registries));
+		if (this.cachedMortarRound != null && !this.cachedMortarRound.isEmpty())
+			tag.store("CachedMortarRound", ItemStack.CODEC, this.cachedMortarRound);
 		if (this.hasFired) tag.putBoolean("HasFired", true);
 		return tag;
 	}
@@ -631,11 +631,11 @@ public class MountedBigCannonContraption extends AbstractMountedCannonContraptio
 	@Override
 	public void readNBT(Level level, CompoundTag tag, boolean clientData) {
 		super.readNBT(level, tag, clientData);
-		this.cannonMaterial = BigCannonMaterial.fromNameOrNull(CBCUtils.location(tag.getString("CannonMaterial")));
+		this.cannonMaterial = BigCannonMaterial.fromNameOrNull(CBCUtils.location(tag.getStringOr("CannonMaterial", "")));
 		this.hasWeldedPenalty = tag.contains("WeldedCannon");
 		if (this.cannonMaterial == null) this.cannonMaterial = CBCBigCannonMaterials.CAST_IRON;
-		this.mortarDelay = Math.max(0, tag.getInt("MortarDelay"));
-		this.cachedMortarRound = ItemStack.parseOptional(level.registryAccess(), tag.getCompound("CachedMortarRound"));
+		this.mortarDelay = Math.max(0, tag.getIntOr("MortarDelay", 0));
+		this.cachedMortarRound = tag.read("CachedMortarRound", ItemStack.CODEC).orElse(ItemStack.EMPTY);
 		this.hasFired = tag.contains("HasFired");
 	}
 
@@ -713,7 +713,7 @@ public class MountedBigCannonContraption extends AbstractMountedCannonContraptio
 		Vec3 plumePos = CBCCompatTransformers.transformVec3(slevel, spawnPos.add(vec), this.entity.position());
         Vec3 plumeDir = CBCCompatTransformers.transformLocationNormal(slevel, this.entity.blockPosition(), vec);
 		for (ServerPlayer player : slevel.players()) {
-			slevel.sendParticles(player, new DropMortarPlumeParticleData(1f), true, plumePos.x, plumePos.y, plumePos.z, 0, plumeDir.x, plumeDir.y, plumeDir.z, 1.0f);
+			slevel.sendParticles(player, new DropMortarPlumeParticleData(1f), true, false, plumePos.x, plumePos.y, plumePos.z, 0, plumeDir.x, plumeDir.y, plumeDir.z, 1.0f);
 		}
 		CBCSoundEvents.FIRE_DROP_MORTAR.playOnServer(slevel, BlockPos.containing(spawnPos), 4, slevel.getRandom().nextFloat() * 0.05f + 0.97f);
 		this.hasFired = true;

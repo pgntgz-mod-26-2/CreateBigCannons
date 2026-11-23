@@ -27,7 +27,7 @@ public class LeafParticle extends SplinterParticle {
 
 		@Override
 		public Particle createParticle(LeafParticleData type, ClientLevel level, double x, double y, double z,
-									   double xSpeed, double ySpeed, double zSpeed) {
+									   double xSpeed, double ySpeed, double zSpeed, net.minecraft.util.RandomSource random) {
 			BlockState blockstate = type.state();
 			if (blockstate.isAir() || blockstate.is(Blocks.MOVING_PISTON))
 				return null;

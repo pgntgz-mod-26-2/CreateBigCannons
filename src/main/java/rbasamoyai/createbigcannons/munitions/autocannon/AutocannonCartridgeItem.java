@@ -26,20 +26,22 @@ public class AutocannonCartridgeItem extends Item implements AutocannonAmmoItem 
 	}
 
 	@Override
-	public void appendHoverText(ItemStack stack, TooltipContext ctx, List<Component> tooltip, TooltipFlag flag) {
-		super.appendHoverText(stack, ctx, tooltip, flag);
+	public void appendHoverText(ItemStack stack, TooltipContext ctx, net.minecraft.world.item.component.TooltipDisplay display, java.util.function.Consumer<Component> tooltipAdder, TooltipFlag flag) {
+		super.appendHoverText(stack, ctx, display, tooltipAdder, flag);
+		java.util.List<Component> tooltip = new java.util.ArrayList<>();
 		ItemStack round = getProjectileStack(stack);
 		if (!round.isEmpty()) {
 			tooltip.add(Component.translatable("item.minecraft.crossbow.projectile").append(" ").append(round.getDisplayName()));
 			if (round.getItem() instanceof AutocannonRoundItem) {
 				List<Component> subTooltip = new ArrayList<>();
-				round.getItem().appendHoverText(round, ctx, subTooltip, flag);
+				round.getItem().appendHoverText(round, ctx, display, subTooltip::add, flag);
 				for (int i = 0; i < subTooltip.size(); ++i) {
 					subTooltip.set(i, Component.literal("  ").append(subTooltip.get(i)).withStyle(ChatFormatting.GRAY));
 				}
 				tooltip.addAll(subTooltip);
 			}
 		}
+		tooltip.forEach(tooltipAdder);
 	}
 
 	@Override

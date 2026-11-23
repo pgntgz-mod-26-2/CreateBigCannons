@@ -13,7 +13,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.network.PacketListener;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.packs.resources.ResourceManager;
@@ -51,23 +51,22 @@ public class CannonMountPropertiesHandler {
 		@Override public float maximumDepression(Entity entity) { return 0f; }
 	};
 
-	public static class BlockEntityReloadListener extends SimpleJsonResourceReloadListener {
-		private static final Gson GSON = new Gson();
+	public static class BlockEntityReloadListener extends SimpleJsonResourceReloadListener<JsonElement> {
 		public static final BlockEntityReloadListener INSTANCE = new BlockEntityReloadListener();
 
-		public BlockEntityReloadListener() { super(GSON, "cannon_mounts/block_entities"); }
+		public BlockEntityReloadListener() { super(net.minecraft.util.ExtraCodecs.JSON, net.minecraft.resources.FileToIdConverter.json("cannon_mounts/block_entities")); }
 
 		@Override
-		protected void apply(Map<ResourceLocation, JsonElement> map, ResourceManager manager, ProfilerFiller profiler) {
+		protected void apply(Map<Identifier, JsonElement> map, ResourceManager manager, ProfilerFiller profiler) {
 			BLOCK_MOUNT_PROPERTIES.clear();
-			for (Map.Entry<ResourceLocation, JsonElement> entry : map.entrySet()) {
+			for (Map.Entry<Identifier, JsonElement> entry : map.entrySet()) {
 				JsonElement el = entry.getValue();
 				if (!el.isJsonObject()) continue;
 				try {
-					ResourceLocation loc = entry.getKey();
+					Identifier loc = entry.getKey();
 					String[] pathComponents = loc.getPath().split("/");
-					ResourceLocation blockEntityLoc = CBCUtils.location(loc.getNamespace(), pathComponents[0]);
-					ResourceLocation cannonTypeLoc = CBCUtils.location(pathComponents[1], pathComponents[2]);
+					Identifier blockEntityLoc = CBCUtils.location(loc.getNamespace(), pathComponents[0]);
+					Identifier cannonTypeLoc = CBCUtils.location(pathComponents[1], pathComponents[2]);
 					BlockEntityType<?> beType = CBCRegistryUtils.getOptionalBlockEntityType(blockEntityLoc).orElseThrow(() -> {
 						return new JsonSyntaxException("Unknown block entity type '" + blockEntityLoc + "'");
 					});
@@ -87,23 +86,22 @@ public class CannonMountPropertiesHandler {
 		}
 	}
 
-	public static class EntityReloadListener extends SimpleJsonResourceReloadListener {
-		private static final Gson GSON = new Gson();
+	public static class EntityReloadListener extends SimpleJsonResourceReloadListener<JsonElement> {
 		public static final EntityReloadListener INSTANCE = new EntityReloadListener();
 
-		public EntityReloadListener() { super(GSON, "cannon_mounts/entities"); }
+		public EntityReloadListener() { super(net.minecraft.util.ExtraCodecs.JSON, net.minecraft.resources.FileToIdConverter.json("cannon_mounts/entities")); }
 
 		@Override
-		protected void apply(Map<ResourceLocation, JsonElement> map, ResourceManager manager, ProfilerFiller profiler) {
+		protected void apply(Map<Identifier, JsonElement> map, ResourceManager manager, ProfilerFiller profiler) {
 			ENTITY_MOUNT_PROPERTIES.clear();
-			for (Map.Entry<ResourceLocation, JsonElement> entry : map.entrySet()) {
+			for (Map.Entry<Identifier, JsonElement> entry : map.entrySet()) {
 				JsonElement el = entry.getValue();
 				if (!el.isJsonObject()) continue;
 				try {
-					ResourceLocation loc = entry.getKey();
+					Identifier loc = entry.getKey();
 					String[] pathComponents = loc.getPath().split("/");
-					ResourceLocation entityLoc = CBCUtils.location(loc.getNamespace(), pathComponents[0]);
-					ResourceLocation cannonTypeLoc = CBCUtils.location(pathComponents[1], pathComponents[2]);
+					Identifier entityLoc = CBCUtils.location(loc.getNamespace(), pathComponents[0]);
+					Identifier cannonTypeLoc = CBCUtils.location(pathComponents[1], pathComponents[2]);
 					EntityType<?> entityType = CBCRegistryUtils.getOptionalEntityType(entityLoc).orElseThrow(() -> {
 						return new JsonSyntaxException("Unknown entity type '" + entityLoc + "'");
 					});
@@ -158,21 +156,21 @@ public class CannonMountPropertiesHandler {
 	public static void writeBuf(RegistryFriendlyByteBuf buf, ClientboundSyncCannonMountPropertiesPacket pkt) {
 		buf.writeVarInt(pkt.blockMountProperties.size());
 		for (Map.Entry<BlockEntityType<?>, Map<ICannonContraptionType, CannonMountBlockPropertiesProvider>> entry : pkt.blockMountProperties.entrySet()) {
-			buf.writeResourceLocation(CBCRegistryUtils.getBlockEntityTypeLocation(entry.getKey()));
+			buf.writeIdentifier(CBCRegistryUtils.getBlockEntityTypeLocation(entry.getKey()));
 			Map<ICannonContraptionType, CannonMountBlockPropertiesProvider> map = entry.getValue();
 			buf.writeVarInt(map.size());
 			for (Map.Entry<ICannonContraptionType, CannonMountBlockPropertiesProvider> entry1 : map.entrySet()) {
-				buf.writeResourceLocation(CannonContraptionTypeRegistry.getKey(entry1.getKey()));
+				buf.writeIdentifier(CannonContraptionTypeRegistry.getKey(entry1.getKey()));
 				toNetworkCasted(buf, entry.getKey(), entry1.getValue());
 			}
 		}
 		buf.writeVarInt(pkt.entityMountProperties.size());
 		for (Map.Entry<EntityType<?>, Map<ICannonContraptionType, CannonMountEntityPropertiesProvider>> entry : pkt.entityMountProperties.entrySet()) {
-			buf.writeResourceLocation(CBCRegistryUtils.getEntityTypeLocation(entry.getKey()));
+			buf.writeIdentifier(CBCRegistryUtils.getEntityTypeLocation(entry.getKey()));
 			Map<ICannonContraptionType, CannonMountEntityPropertiesProvider> map = entry.getValue();
 			buf.writeVarInt(map.size());
 			for (Map.Entry<ICannonContraptionType, CannonMountEntityPropertiesProvider> entry1 : map.entrySet()) {
-				buf.writeResourceLocation(CannonContraptionTypeRegistry.getKey(entry1.getKey()));
+				buf.writeIdentifier(CannonContraptionTypeRegistry.getKey(entry1.getKey()));
 				toNetworkCasted(buf, entry.getKey(), entry1.getValue());
 			}
 		}
@@ -194,14 +192,14 @@ public class CannonMountPropertiesHandler {
 		Map<BlockEntityType<?>, Map<ICannonContraptionType, CannonMountBlockPropertiesProvider>> blockMountProperties = new Reference2ObjectOpenHashMap<>();
 		int blockSz = buf.readVarInt();
 		for (int i = 0; i < blockSz; ++i) {
-			ResourceLocation beTypeLoc = buf.readResourceLocation();
+			Identifier beTypeLoc = buf.readIdentifier();
 			BlockEntityType<?> beType = CBCRegistryUtils.getBlockEntityType(beTypeLoc);
 			CannonMountBlockPropertiesSerializer<?> ser = BLOCK_MOUNT_SERIALIZERS.get(beType);
 
 			int mapSz = buf.readVarInt();
 			Map<ICannonContraptionType, CannonMountBlockPropertiesProvider> map = new Reference2ObjectOpenHashMap<>();
 			for (int j = 0; j < mapSz; ++j) {
-				ResourceLocation contraptionTypeLoc = buf.readResourceLocation();
+				Identifier contraptionTypeLoc = buf.readIdentifier();
 				ICannonContraptionType contraptionType = CannonContraptionTypeRegistry.get(contraptionTypeLoc);
 				map.put(contraptionType, ser.fromNetwork(buf));
 			}
@@ -210,14 +208,14 @@ public class CannonMountPropertiesHandler {
 		Map<EntityType<?>, Map<ICannonContraptionType, CannonMountEntityPropertiesProvider>> entityMountProperties = new Reference2ObjectOpenHashMap<>();
 		int entitySz = buf.readVarInt();
 		for (int i = 0; i < entitySz; ++i) {
-			ResourceLocation entityTypeLoc = buf.readResourceLocation();
+			Identifier entityTypeLoc = buf.readIdentifier();
 			EntityType<?> entityType = CBCRegistryUtils.getEntityType(entityTypeLoc);
 			CannonMountEntityPropertiesSerializer<?> ser = ENTITY_MOUNT_SERIALIZERS.get(entityType);
 
 			int mapSz = buf.readVarInt();
 			Map<ICannonContraptionType, CannonMountEntityPropertiesProvider> map = new Reference2ObjectOpenHashMap<>();
 			for (int j = 0; j < mapSz; ++j) {
-				ResourceLocation contraptionTypeLoc = buf.readResourceLocation();
+				Identifier contraptionTypeLoc = buf.readIdentifier();
 				ICannonContraptionType contraptionType = CannonContraptionTypeRegistry.get(contraptionTypeLoc);
 				map.put(contraptionType, ser.fromNetwork(buf));
 			}

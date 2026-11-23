@@ -31,7 +31,7 @@ public class SmokeShellProjectile extends FuzedBigCannonProjectile {
 		SmokeShellProperties properties = this.getAllProperties();
 		SmokeExplosion explosion = new SmokeExplosion(this.level(), null, position.x(), position.y(), position.z(), 0, 2, Explosion.BlockInteraction.KEEP);
 		CreateBigCannons.handleCustomExplosion(this.level(), explosion);
-		SmokeEmitterEntity smoke = CBCEntityTypes.SMOKE_EMITTER.create(this.level());
+		SmokeEmitterEntity smoke = CBCEntityTypes.SMOKE_EMITTER.get().create(this.level(), net.minecraft.world.entity.EntitySpawnReason.TRIGGERED);
 		smoke.setPos(new Vec3(position.x(), position.y(), position.z()));
 		smoke.setDuration(properties.smokeDuration());
 		smoke.setSize(properties.smokeScale());

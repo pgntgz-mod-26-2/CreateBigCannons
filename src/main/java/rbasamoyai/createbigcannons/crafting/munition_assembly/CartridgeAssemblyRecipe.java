@@ -21,7 +21,7 @@ public class CartridgeAssemblyRecipe extends CustomRecipe {
 
 	public CartridgeAssemblyRecipe() { this(CraftingBookCategory.MISC); }
 
-	public CartridgeAssemblyRecipe(CraftingBookCategory cat) { super(cat); }
+	public CartridgeAssemblyRecipe(CraftingBookCategory cat) { super(); }
 
 	@Override
 	public boolean matches(CraftingInput container, Level level) {
@@ -54,7 +54,7 @@ public class CartridgeAssemblyRecipe extends CustomRecipe {
 	}
 
 	@Override
-	public ItemStack assemble(CraftingInput input, HolderLookup.Provider access) {
+	public ItemStack assemble(CraftingInput input) {
 		int roundPosition = -1;
 		int cartridgePosition = -1;
 		boolean searchFuze = false;
@@ -96,7 +96,8 @@ public class CartridgeAssemblyRecipe extends CustomRecipe {
 		return result;
 	}
 
-	@Override public boolean canCraftInDimensions(int width, int height) { return width >= 1 && height >= 2; }
+	public boolean canCraftInDimensions(int width, int height) { return width >= 1 && height >= 2; }
 
-	@Override public RecipeSerializer<?> getSerializer() { return CBCRecipeTypes.CARTRIDGE_ASSEMBLY.getSerializer(); }
+	@SuppressWarnings("unchecked")
+	@Override public RecipeSerializer<CartridgeAssemblyRecipe> getSerializer() { return (RecipeSerializer<CartridgeAssemblyRecipe>) CBCRecipeTypes.CARTRIDGE_ASSEMBLY.getSerializer(); }
 }

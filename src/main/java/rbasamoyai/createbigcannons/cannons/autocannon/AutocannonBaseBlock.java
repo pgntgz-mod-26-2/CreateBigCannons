@@ -37,11 +37,10 @@ public abstract class AutocannonBaseBlock extends DirectionalBlock implements Au
     @Override public AutocannonMaterial getAutocannonMaterial() { return this.material; }
     @Override public Direction getFacing(BlockState state) { return state.getValue(FACING); }
 
-    @SuppressWarnings("deprecation")
     @Override
-    public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean isMoving) {
-        if (!level.isClientSide) this.onRemoveCannon(state, level, pos, newState, isMoving);
-        super.onRemove(state, level, pos, newState, isMoving);
+    protected void affectNeighborsAfterRemoval(BlockState state, net.minecraft.server.level.ServerLevel level, BlockPos pos, boolean isMoving) {
+        this.onRemoveCannon(state, level, pos, level.getBlockState(pos), isMoving);
+        super.affectNeighborsAfterRemoval(state, level, pos, isMoving);
     }
 
     @Override
@@ -60,11 +59,11 @@ public abstract class AutocannonBaseBlock extends DirectionalBlock implements Au
     }
 
     @Override
-    public BlockState updateShape(BlockState state, Direction face, BlockState otherState, LevelAccessor level, BlockPos pos, BlockPos otherPos) {
+    public BlockState updateShape(BlockState state, net.minecraft.world.level.LevelReader level, net.minecraft.world.level.ScheduledTickAccess scheduledTickAccess, BlockPos pos, Direction face, BlockPos otherPos, BlockState otherState, net.minecraft.util.RandomSource random) {
         if (state.getValue(BlockStateProperties.WATERLOGGED)) {
-            level.scheduleTick(pos, Fluids.WATER, Fluids.WATER.getTickDelay(level));
+            scheduledTickAccess.scheduleTick(pos, Fluids.WATER, Fluids.WATER.getTickDelay(level));
         }
-        return super.updateShape(state, face, otherState, level, pos, otherPos);
+        return super.updateShape(state, level, scheduledTickAccess, pos, face, otherPos, otherState, random);
     }
 
 }

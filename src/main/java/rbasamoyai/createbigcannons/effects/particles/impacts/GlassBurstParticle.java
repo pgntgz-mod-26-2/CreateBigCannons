@@ -19,7 +19,7 @@ public class GlassBurstParticle extends SplinterBurstParticle {
 	public static class Provider implements ParticleProvider<GlassBurstParticleData> {
 		@Override
 		public Particle createParticle(GlassBurstParticleData type, ClientLevel level, double x, double y, double z,
-									   double xSpeed, double ySpeed, double zSpeed) {
+									   double xSpeed, double ySpeed, double zSpeed, net.minecraft.util.RandomSource random) {
 			GlassBurstParticle particle = new GlassBurstParticle(level, x, y, z, xSpeed, ySpeed, zSpeed, type.blockState(), type.count());
 			particle.setLifetime(1);
 			return particle;

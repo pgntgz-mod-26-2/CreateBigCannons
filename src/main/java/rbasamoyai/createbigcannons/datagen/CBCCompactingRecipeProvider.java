@@ -8,7 +8,7 @@ import com.simibubi.create.foundation.data.recipe.CommonMetal;
 
 import net.minecraft.core.HolderLookup;
 import net.minecraft.data.PackOutput;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.level.material.Fluid;
@@ -86,7 +86,7 @@ public class CBCCompactingRecipeProvider extends CompactingRecipeGen {
 		.output(CBCItems.PACKED_GUNCOTTON));
 
     private static TagKey<Fluid> fluidTag(String path) {
-        return TagKey.create(CBCRegistryUtils.getFluidRegistryKey(), ResourceLocation.fromNamespaceAndPath("c", path));
+        return TagKey.create(CBCRegistryUtils.getFluidRegistryKey(), Identifier.fromNamespaceAndPath("c", path));
     }
 
 }

@@ -66,12 +66,12 @@ public abstract class AbstractAutocannonProjectile extends AbstractCannonProject
 	@Override
 	public void tick() {
 		Vec3 prevPos = this.position();
-		ChunkPos cpos = new ChunkPos(this.blockPosition());
+		ChunkPos cpos = ChunkPos.containing(this.blockPosition());
 		Vec3 nextVelocity = this.nextVelocity;
-		if (this.level().isClientSide || this.level().hasChunk(cpos.x, cpos.z)) {
+		if (this.level().isClientSide() || this.level().hasChunk(cpos.x(), cpos.z())) {
 			super.tick();
 			this.displacement += this.position().distanceTo(prevPos);
-			if (!this.level().isClientSide) {
+			if (!this.level().isClientSide()) {
 				this.ageRemaining--;
 				if (this.ageRemaining <= 0)
 					this.expireProjectile();
@@ -79,16 +79,16 @@ public abstract class AbstractAutocannonProjectile extends AbstractCannonProject
 			if (!this.isInGround()) {
 				TrailType trailType = CBCConfigs.server().munitions.autocannonTrailType.get();
 				if (trailType != TrailType.NONE) {
-					int lifetime = trailType == TrailType.SHORT ? 50 : 100 + this.level().random.nextInt(50);
+					int lifetime = trailType == TrailType.SHORT ? 50 : 100 + this.level().getRandom().nextInt(50);
 					ParticleOptions options = new TrailSmokeParticleData(lifetime);
 					for (int i = 0; i < 10; ++i) {
 						double partial = i * 0.1f;
 						double dx = Mth.lerp(partial, this.xOld, this.getX());
 						double dy = Mth.lerp(partial, this.yOld, this.getY());
 						double dz = Mth.lerp(partial, this.zOld, this.getZ());
-						double sx = this.level().random.nextDouble() * 0.004d - 0.002d;
-						double sy = this.level().random.nextDouble() * 0.004d - 0.002d;
-						double sz = this.level().random.nextDouble() * 0.004d - 0.002d;
+						double sx = this.level().getRandom().nextDouble() * 0.004d - 0.002d;
+						double sy = this.level().getRandom().nextDouble() * 0.004d - 0.002d;
+						double sz = this.level().getRandom().nextDouble() * 0.004d - 0.002d;
 						this.level().addAlwaysVisibleParticle(options, true, dx, dy, dz, sx, sy, sz);
 					}
 					if (nextVelocity != null) {
@@ -99,14 +99,14 @@ public abstract class AbstractAutocannonProjectile extends AbstractCannonProject
 							double dx = Mth.lerp(partial, this.getX(), nextPos.x);
 							double dy = Mth.lerp(partial, this.getY(), nextPos.y);
 							double dz = Mth.lerp(partial, this.getZ(), nextPos.z);
-							double sx = this.level().random.nextDouble() * 0.004d - 0.002d;
-							double sy = this.level().random.nextDouble() * 0.004d - 0.002d;
-							double sz = this.level().random.nextDouble() * 0.004d - 0.002d;
+							double sx = this.level().getRandom().nextDouble() * 0.004d - 0.002d;
+							double sy = this.level().getRandom().nextDouble() * 0.004d - 0.002d;
+							double sz = this.level().getRandom().nextDouble() * 0.004d - 0.002d;
 							this.level().addAlwaysVisibleParticle(options1, true, dx, dy, dz, sx, sy, sz);
 						}
 					}
 				}
-				if (this.level().isClientSide && CBCConfigs.client().enableAutocannonFlybySounds.get()) {
+				if (this.level().isClientSide() && CBCConfigs.client().enableAutocannonFlybySounds.get()) {
 					for (Iterator<Map.Entry<Player, Integer>> iter = this.whooshedPlayers.entrySet().iterator(); iter.hasNext(); ) {
 						Map.Entry<Player, Integer> entry = iter.next();
 						if (entry.getKey().isRemoved() || !entry.getKey().isAlive()) {
@@ -126,14 +126,15 @@ public abstract class AbstractAutocannonProjectile extends AbstractCannonProject
 					Vec3 curPos = this.position();
 					Vec3 displacementVec = curPos.subtract(prevPos);
 					AABB path = this.getBoundingBox().expandTowards(displacementVec.reverse()).inflate(3);
-					for (Player player : this.level().getNearbyPlayers(TargetingConditions.forNonCombat(), null, path)) {
+					for (Player player : this.level().players()) {
+						if (!player.getBoundingBox().intersects(path)) continue;
 						Vec3 diff = player.position().subtract(prevPos);
 						boolean flag = this.whooshedPlayers.containsKey(player);
 						this.whooshedPlayers.put(player, 3);
 						if (flag)
 							continue;
 						float volume = displacementVec.dot(diff) < 0 ? 0.25f : 1f;
-						float pitch = 0.95f + this.random.nextFloat() * 0.2f;
+						float pitch = 0.95f + this.getRandom().nextFloat() * 0.2f;
 						this.level().playSound(player,this.getX(), this.getY(), this.getZ(), soundEvent, SoundSource.NEUTRAL, volume, pitch);
 					}
 				}
@@ -198,7 +199,7 @@ public abstract class AbstractAutocannonProjectile extends AbstractCannonProject
 		}
 		boolean shatter = surfaceImpact && outcome != ImpactResult.KinematicOutcome.BOUNCE && hardnessPenalty > ballistics.toughness();
 
-		if (!this.level().isClientSide) {
+		if (!this.level().isClientSide()) {
 			boolean bounced = outcome == ImpactResult.KinematicOutcome.BOUNCE;
 			Vec3 effectNormal;
 			if (bounced) {
@@ -223,7 +224,7 @@ public abstract class AbstractAutocannonProjectile extends AbstractCannonProject
 		}
         this.massLost = (float) (mass - this.getProjectileMass()) / ballistics.durabilityMass();
 		this.onImpact(blockHitResult, new ImpactResult(outcome, shatter), projectileContext);
-		return new ImpactResult(outcome, !this.level().isClientSide && (shatter || outcome != ImpactResult.KinematicOutcome.BOUNCE));
+		return new ImpactResult(outcome, !this.level().isClientSide() && (shatter || outcome != ImpactResult.KinematicOutcome.BOUNCE));
 	}
 
 	public boolean isTracer() { return (this.entityData.get(ID_FLAGS) & 2) != 0; }
@@ -232,19 +233,19 @@ public abstract class AbstractAutocannonProjectile extends AbstractCannonProject
 	public void setTotalDisplacement(double value) { this.displacement = value; }
 
     @Override
-	public void addAdditionalSaveData(CompoundTag tag) {
-		super.addAdditionalSaveData(tag);
-		tag.putBoolean("Tracer", this.isTracer());
-		tag.putInt("Age", this.ageRemaining);
-		tag.putDouble("Displacement", this.displacement);
+	public void addAdditionalSaveData(net.minecraft.world.level.storage.ValueOutput output) {
+		super.addAdditionalSaveData(output);
+		output.putBoolean("Tracer", this.isTracer());
+		output.putInt("Age", this.ageRemaining);
+		output.putDouble("Displacement", this.displacement);
 	}
 
 	@Override
-	public void readAdditionalSaveData(CompoundTag tag) {
-		super.readAdditionalSaveData(tag);
-		this.setTracer(tag.getBoolean("Tracer"));
-		this.ageRemaining = tag.getInt("Age");
-		this.displacement = tag.getFloat("Displacement");
+	public void readAdditionalSaveData(net.minecraft.world.level.storage.ValueInput input) {
+		super.readAdditionalSaveData(input);
+		this.setTracer(input.getBooleanOr("Tracer", false));
+		this.ageRemaining = input.getIntOr("Age", 0);
+		this.displacement = input.getFloatOr("Displacement", 0f);
 	}
 
 	@Override

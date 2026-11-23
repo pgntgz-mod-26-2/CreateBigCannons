@@ -22,7 +22,7 @@ public abstract class EntityMixin {
 
     @Unique private final Entity self = (Entity) (Object) this;
 
-	@WrapMethod(method = "makeBoundingBox")
+	@WrapMethod(method = "makeBoundingBox()Lnet/minecraft/world/phys/AABB;")
 	private AABB createbigcannons$makeBoundingBox(Operation<AABB> original) {
         if (this.onAutocannon()) {
             float w = this.self.getBbWidth() / 2;
@@ -75,7 +75,7 @@ public abstract class EntityMixin {
 //		if (this.inMoltenMetal() && !self.fireImmune()) {
 //			self.setSecondsOnFire(15);
 //			if (self.hurt(MOLTEN_METAL, 4.0F)) {
-//				self.playSound(SoundEvents.GENERIC_BURN, 0.4F, 2.0F + self.getLevel().random.nextFloat() * 0.4F);
+//				self.playSound(SoundEvents.GENERIC_BURN, 0.4F, 2.0F + self.getLevel().getRandom().nextFloat() * 0.4F);
 //			}
 //			this.fallDistance *= 0.5;
 //		}

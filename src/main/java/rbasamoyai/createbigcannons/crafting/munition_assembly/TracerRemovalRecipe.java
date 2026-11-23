@@ -23,7 +23,7 @@ public class TracerRemovalRecipe extends CustomRecipe {
 	}
 
     public TracerRemovalRecipe(CraftingBookCategory cat) {
-        super(cat);
+        super();
     }
 
 	@Override
@@ -51,7 +51,7 @@ public class TracerRemovalRecipe extends CustomRecipe {
 	}
 
 	@Override
-	public ItemStack assemble(CraftingInput input, HolderLookup.Provider registryAccess) {
+	public ItemStack assemble(CraftingInput input) {
 		return new ItemStack(CBCItems.TRACER_TIP.get());
 	}
 
@@ -100,7 +100,8 @@ public class TracerRemovalRecipe extends CustomRecipe {
 		return result;
 	}
 
-	@Override public boolean canCraftInDimensions(int width, int height) { return width * height >= 1; }
-	@Override public RecipeSerializer<?> getSerializer() { return CBCRecipeTypes.TRACER_REMOVAL.getSerializer(); }
+	public boolean canCraftInDimensions(int width, int height) { return width * height >= 1; }
+	@SuppressWarnings("unchecked")
+	@Override public RecipeSerializer<TracerRemovalRecipe> getSerializer() { return (RecipeSerializer<TracerRemovalRecipe>) CBCRecipeTypes.TRACER_REMOVAL.getSerializer(); }
 
 }

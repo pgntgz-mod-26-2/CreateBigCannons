@@ -22,7 +22,7 @@ public class FuzeRemovalRecipe extends CustomRecipe {
 	}
 
     public FuzeRemovalRecipe(CraftingBookCategory cat) {
-        super(cat);
+        super();
     }
 
 	@Override
@@ -47,7 +47,7 @@ public class FuzeRemovalRecipe extends CustomRecipe {
 	}
 
 	@Override
-	public ItemStack assemble(CraftingInput input, HolderLookup.Provider registryAccess) {
+	public ItemStack assemble(CraftingInput input) {
 		ItemStack target = ItemStack.EMPTY;
 
 		for (int i = 0; i < input.size(); ++i) {
@@ -98,7 +98,8 @@ public class FuzeRemovalRecipe extends CustomRecipe {
 		return result;
 	}
 
-	@Override public boolean canCraftInDimensions(int width, int height) { return width * height >= 1; }
-	@Override public RecipeSerializer<?> getSerializer() { return CBCRecipeTypes.FUZE_REMOVAL.getSerializer(); }
+	public boolean canCraftInDimensions(int width, int height) { return width * height >= 1; }
+	@SuppressWarnings("unchecked")
+	@Override public RecipeSerializer<FuzeRemovalRecipe> getSerializer() { return (RecipeSerializer<FuzeRemovalRecipe>) CBCRecipeTypes.FUZE_REMOVAL.getSerializer(); }
 
 }
