@@ -2,12 +2,8 @@
   "type": "minecraft:crafting_shaped",
   "category": "misc",
   "key": {
-    "G": {
-      "tag": "createbigcannons:gunpowder"
-    },
-    "I": {
-      "tag": "c:plates/iron"
-    }
+    "G": "#createbigcannons:gunpowder",
+    "I": "#c:plates/iron"
   },
   "pattern": [
     " I ",

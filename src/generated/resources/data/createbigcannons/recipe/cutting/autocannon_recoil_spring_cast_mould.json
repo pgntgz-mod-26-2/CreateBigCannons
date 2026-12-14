@@ -1,9 +1,7 @@
 {
   "type": "create:cutting",
   "ingredients": [
-    {
-      "tag": "minecraft:logs"
-    }
+    "#minecraft:logs"
   ],
   "results": [
     {

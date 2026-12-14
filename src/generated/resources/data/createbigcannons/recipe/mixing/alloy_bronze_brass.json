@@ -2,15 +2,9 @@
   "type": "create:mixing",
   "heat_requirement": "heated",
   "ingredients": [
-    {
-      "tag": "c:ingots/brass"
-    },
-    {
-      "tag": "c:ingots/brass"
-    },
-    {
-      "item": "create:cinder_flour"
-    }
+    "#c:ingots/brass",
+    "#c:ingots/brass",
+    "create:cinder_flour"
   ],
   "results": [
     {

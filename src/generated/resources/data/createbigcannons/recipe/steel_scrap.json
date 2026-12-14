@@ -2,9 +2,7 @@
   "type": "minecraft:crafting_shapeless",
   "category": "building",
   "ingredients": [
-    {
-      "item": "createbigcannons:steel_ingot"
-    }
+    "createbigcannons:steel_ingot"
   ],
   "result": {
     "count": 9,

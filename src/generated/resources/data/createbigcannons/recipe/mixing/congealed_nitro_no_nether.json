@@ -1,19 +1,12 @@
 {
   "type": "create:mixing",
   "ingredients": [
+    "#createbigcannons:guncotton",
+    "#createbigcannons:gelatinizers",
+    "#createbigcannons:nitro_acidifiers",
     {
-      "tag": "createbigcannons:guncotton"
-    },
-    {
-      "tag": "createbigcannons:gelatinizers"
-    },
-    {
-      "tag": "createbigcannons:nitro_acidifiers"
-    },
-    {
-      "type": "neoforge:single",
-      "amount": 150,
-      "fluid": "minecraft:water"
+      "ingredient": "minecraft:water",
+      "amount": 150
     }
   ],
   "processing_time": 200,

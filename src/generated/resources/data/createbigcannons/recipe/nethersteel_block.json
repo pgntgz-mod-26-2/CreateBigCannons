@@ -2,9 +2,7 @@
   "type": "minecraft:crafting_shaped",
   "category": "building",
   "key": {
-    "#": {
-      "item": "createbigcannons:nethersteel_ingot"
-    }
+    "#": "createbigcannons:nethersteel_ingot"
   },
   "pattern": [
     "###",

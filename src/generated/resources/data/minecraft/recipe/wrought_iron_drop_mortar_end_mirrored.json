@@ -2,12 +2,8 @@
   "type": "minecraft:crafting_shaped",
   "category": "misc",
   "key": {
-    "B": {
-      "item": "minecraft:iron_bars"
-    },
-    "E": {
-      "item": "createbigcannons:wrought_iron_cannon_end"
-    }
+    "B": "minecraft:iron_bars",
+    "E": "createbigcannons:wrought_iron_cannon_end"
   },
   "pattern": [
     "B",

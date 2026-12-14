@@ -2,9 +2,7 @@
   "type": "minecraft:crafting_shaped",
   "category": "building",
   "key": {
-    "#": {
-      "item": "createbigcannons:cast_iron_ingot"
-    }
+    "#": "createbigcannons:cast_iron_ingot"
   },
   "pattern": [
     "###",

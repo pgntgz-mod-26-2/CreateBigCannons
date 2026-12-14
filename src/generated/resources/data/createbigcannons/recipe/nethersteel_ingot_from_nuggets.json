@@ -3,9 +3,7 @@
   "category": "misc",
   "group": "createbigcannons:nethersteel_ingot",
   "key": {
-    "#": {
-      "item": "createbigcannons:nethersteel_nugget"
-    }
+    "#": "createbigcannons:nethersteel_nugget"
   },
   "pattern": [
     "###",

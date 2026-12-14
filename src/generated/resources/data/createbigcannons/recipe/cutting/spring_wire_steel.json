@@ -1,9 +1,7 @@
 {
   "type": "create:cutting",
   "ingredients": [
-    {
-      "tag": "c:plates/steel"
-    }
+    "#c:plates/steel"
   ],
   "results": [
     {

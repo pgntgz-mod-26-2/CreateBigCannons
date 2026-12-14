@@ -1,8 +1,6 @@
 {
   "type": "create:sequenced_assembly",
-  "ingredient": {
-    "item": "createbigcannons:spring_wire"
-  },
+  "ingredient": "createbigcannons:spring_wire",
   "loops": 3,
   "results": [
     {
@@ -13,9 +11,7 @@
     {
       "type": "create:pressing",
       "ingredients": [
-        {
-          "item": "createbigcannons:partial_recoil_spring"
-        }
+        "createbigcannons:partial_recoil_spring"
       ],
       "results": [
         {

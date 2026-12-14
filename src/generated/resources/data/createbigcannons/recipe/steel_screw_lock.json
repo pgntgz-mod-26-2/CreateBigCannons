@@ -2,12 +2,8 @@
   "type": "minecraft:crafting_shaped",
   "category": "misc",
   "key": {
-    "I": {
-      "tag": "c:ingots/steel"
-    },
-    "S": {
-      "item": "create:shaft"
-    }
+    "I": "#c:ingots/steel",
+    "S": "create:shaft"
   },
   "pattern": [
     " S ",

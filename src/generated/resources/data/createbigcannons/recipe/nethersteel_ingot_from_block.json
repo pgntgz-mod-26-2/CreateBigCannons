@@ -3,9 +3,7 @@
   "category": "misc",
   "group": "createbigcannons:nethersteel_ingot",
   "ingredients": [
-    {
-      "item": "createbigcannons:nethersteel_block"
-    }
+    "createbigcannons:nethersteel_block"
   ],
   "result": {
     "count": 9,

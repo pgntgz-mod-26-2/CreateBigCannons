@@ -2,9 +2,8 @@
   "type": "create:compacting",
   "ingredients": [
     {
-      "type": "neoforge:single",
-      "amount": 90,
-      "fluid": "createbigcannons:molten_nethersteel"
+      "ingredient": "createbigcannons:molten_nethersteel",
+      "amount": 90
     }
   ],
   "results": [

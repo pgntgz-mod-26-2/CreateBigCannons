@@ -1,15 +1,9 @@
 {
   "type": "create:compacting",
   "ingredients": [
-    {
-      "tag": "createbigcannons:guncotton"
-    },
-    {
-      "tag": "createbigcannons:guncotton"
-    },
-    {
-      "tag": "createbigcannons:guncotton"
-    }
+    "#createbigcannons:guncotton",
+    "#createbigcannons:guncotton",
+    "#createbigcannons:guncotton"
   ],
   "results": [
     {

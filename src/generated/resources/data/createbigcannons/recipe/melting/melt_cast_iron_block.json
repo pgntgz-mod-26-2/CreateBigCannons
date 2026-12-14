@@ -11,9 +11,7 @@
   "type": "createbigcannons:melting",
   "heat_requirement": "heated",
   "ingredients": [
-    {
-      "tag": "c:storage_blocks/cast_iron"
-    }
+    "#c:storage_blocks/cast_iron"
   ],
   "processing_time": 1620,
   "results": [

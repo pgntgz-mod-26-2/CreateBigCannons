@@ -2,9 +2,8 @@
   "type": "create:compacting",
   "ingredients": [
     {
-      "type": "neoforge:tag",
-      "amount": 90,
-      "tag": "c:molten_steel"
+      "ingredient": "#c:molten_steel",
+      "amount": 90
     }
   ],
   "results": [

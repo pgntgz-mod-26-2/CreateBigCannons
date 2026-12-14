@@ -11,9 +11,7 @@
   "type": "createbigcannons:melting",
   "heat_requirement": "heated",
   "ingredients": [
-    {
-      "tag": "c:ingots/steel"
-    }
+    "#c:ingots/steel"
   ],
   "processing_time": 180,
   "results": [

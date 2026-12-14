@@ -1,19 +1,12 @@
 {
   "type": "create:mixing",
   "ingredients": [
+    "#createbigcannons:can_be_nitrated",
+    "#createbigcannons:gunpowder",
+    "#createbigcannons:nitro_acidifiers",
     {
-      "tag": "createbigcannons:can_be_nitrated"
-    },
-    {
-      "tag": "createbigcannons:gunpowder"
-    },
-    {
-      "tag": "createbigcannons:nitro_acidifiers"
-    },
-    {
-      "type": "neoforge:single",
-      "amount": 200,
-      "fluid": "minecraft:water"
+      "ingredient": "minecraft:water",
+      "amount": 200
     }
   ],
   "processing_time": 300,

@@ -2,15 +2,9 @@
   "type": "create:mixing",
   "heat_requirement": "heated",
   "ingredients": [
-    {
-      "tag": "c:ingots/iron"
-    },
-    {
-      "tag": "c:ingots/iron"
-    },
-    {
-      "tag": "minecraft:coals"
-    }
+    "#c:ingots/iron",
+    "#c:ingots/iron",
+    "#minecraft:coals"
   ],
   "results": [
     {

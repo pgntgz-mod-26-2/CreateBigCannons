@@ -1,9 +1,7 @@
 {
   "type": "create:cutting",
   "ingredients": [
-    {
-      "item": "createbigcannons:autocannon_cartridge_sheet"
-    }
+    "createbigcannons:autocannon_cartridge_sheet"
   ],
   "results": [
     {

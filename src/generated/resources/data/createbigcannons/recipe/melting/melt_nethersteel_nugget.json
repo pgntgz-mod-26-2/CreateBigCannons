@@ -11,9 +11,7 @@
   "type": "createbigcannons:melting",
   "heat_requirement": "heated",
   "ingredients": [
-    {
-      "tag": "c:nuggets/nethersteel"
-    }
+    "#c:nuggets/nethersteel"
   ],
   "processing_time": 20,
   "results": [

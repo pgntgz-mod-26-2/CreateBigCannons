@@ -2,18 +2,10 @@
   "type": "minecraft:crafting_shaped",
   "category": "misc",
   "key": {
-    "D": {
-      "item": "minecraft:string"
-    },
-    "L": {
-      "item": "createbigcannons:shot_balls"
-    },
-    "S": {
-      "tag": "minecraft:wooden_slabs"
-    },
-    "W": {
-      "tag": "minecraft:wool"
-    }
+    "D": "minecraft:string",
+    "L": "createbigcannons:shot_balls",
+    "S": "#minecraft:wooden_slabs",
+    "W": "#minecraft:wool"
   },
   "pattern": [
     "DDD",

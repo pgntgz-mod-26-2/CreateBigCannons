@@ -3,9 +3,7 @@
   "category": "misc",
   "group": "createbigcannons:cast_iron_ingot",
   "ingredients": [
-    {
-      "item": "createbigcannons:cast_iron_block"
-    }
+    "createbigcannons:cast_iron_block"
   ],
   "result": {
     "count": 9,

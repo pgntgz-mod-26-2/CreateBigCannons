@@ -3,9 +3,7 @@
   "category": "misc",
   "group": "createbigcannons:bronze_ingot",
   "key": {
-    "#": {
-      "item": "createbigcannons:bronze_scrap"
-    }
+    "#": "createbigcannons:bronze_scrap"
   },
   "pattern": [
     "###",

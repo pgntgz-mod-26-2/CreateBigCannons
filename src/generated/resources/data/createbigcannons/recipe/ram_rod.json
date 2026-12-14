@@ -2,12 +2,8 @@
   "type": "minecraft:crafting_shaped",
   "category": "misc",
   "key": {
-    "H": {
-      "item": "createbigcannons:ram_head"
-    },
-    "S": {
-      "item": "minecraft:stick"
-    }
+    "H": "createbigcannons:ram_head",
+    "S": "minecraft:stick"
   },
   "pattern": [
     "H",

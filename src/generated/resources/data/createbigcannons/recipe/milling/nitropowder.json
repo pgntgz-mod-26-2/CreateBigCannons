@@ -1,9 +1,7 @@
 {
   "type": "create:milling",
   "ingredients": [
-    {
-      "item": "createbigcannons:hardened_nitro"
-    }
+    "createbigcannons:hardened_nitro"
   ],
   "results": [
     {

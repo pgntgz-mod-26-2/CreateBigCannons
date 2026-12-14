@@ -1,8 +1,6 @@
 {
   "type": "create:sequenced_assembly",
-  "ingredient": {
-    "tag": "c:ingots/bronze"
-  },
+  "ingredient": "#c:ingots/bronze",
   "loops": 3,
   "results": [
     {
@@ -13,9 +11,7 @@
     {
       "type": "create:cutting",
       "ingredients": [
-        {
-          "item": "createbigcannons:partial_bronze_autocannon_breech_extractor"
-        }
+        "createbigcannons:partial_bronze_autocannon_breech_extractor"
       ],
       "results": [
         {

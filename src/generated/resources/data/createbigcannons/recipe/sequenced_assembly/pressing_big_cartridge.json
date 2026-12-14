@@ -1,8 +1,6 @@
 {
   "type": "create:sequenced_assembly",
-  "ingredient": {
-    "item": "createbigcannons:big_cartridge_sheet"
-  },
+  "ingredient": "createbigcannons:big_cartridge_sheet",
   "loops": 5,
   "results": [
     {
@@ -16,9 +14,7 @@
     {
       "type": "create:pressing",
       "ingredients": [
-        {
-          "item": "createbigcannons:partially_formed_big_cartridge"
-        }
+        "createbigcannons:partially_formed_big_cartridge"
       ],
       "results": [
         {

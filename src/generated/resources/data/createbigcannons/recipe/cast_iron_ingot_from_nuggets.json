@@ -3,9 +3,7 @@
   "category": "misc",
   "group": "createbigcannons:cast_iron_ingot",
   "key": {
-    "#": {
-      "item": "createbigcannons:cast_iron_nugget"
-    }
+    "#": "createbigcannons:cast_iron_nugget"
   },
   "pattern": [
     "###",

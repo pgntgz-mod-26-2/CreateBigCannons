@@ -1,9 +1,7 @@
 {
   "type": "create:cutting",
   "ingredients": [
-    {
-      "tag": "c:plates/copper"
-    }
+    "#c:plates/copper"
   ],
   "results": [
     {

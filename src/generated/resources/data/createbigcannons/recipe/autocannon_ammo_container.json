@@ -2,12 +2,8 @@
   "type": "minecraft:crafting_shaped",
   "category": "misc",
   "key": {
-    "B": {
-      "tag": "c:ingots/brass"
-    },
-    "I": {
-      "tag": "c:plates/iron"
-    }
+    "B": "#c:ingots/brass",
+    "I": "#c:plates/iron"
   },
   "pattern": [
     " B ",
