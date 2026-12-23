@@ -28,6 +28,7 @@ public class AutocannonRecoilSpringVisual extends AbstractBlockEntityVisual<Auto
 
 	private final TransformedInstance spring;
 	private final Map<BlockPos, OrientedInstance> blocks = new HashMap<>();
+	private final Map<BlockPos, BlockState> lastAnimated = new HashMap<>();
 
 	private final Direction facing;
 
@@ -36,17 +37,28 @@ public class AutocannonRecoilSpringVisual extends AbstractBlockEntityVisual<Auto
         this.facing = this.blockState.getValue(BlockStateProperties.FACING);
         this.spring = instancerProvider().instancer(InstanceTypes.TRANSFORMED, Models.partial(getPartialModelForState(), this.facing)).createInstance();
 
-        this.blocks.clear();
-        for (Map.Entry<BlockPos, BlockState> entry : this.blockEntity.toAnimate.entrySet()) {
-            if (entry.getValue() == null) continue;
-            this.blocks.put(entry.getKey(), instancerProvider().instancer(InstanceTypes.ORIENTED, Models.block(entry.getValue())).createInstance());
-        }
-
+        this.rebuildAnimatedBlocks();
         this.updateTransforms(partialTicks);
+	}
+
+	private void rebuildAnimatedBlocks() {
+		for (OrientedInstance block : this.blocks.values())
+			block.delete();
+		this.blocks.clear();
+		this.lastAnimated.clear();
+		for (Map.Entry<BlockPos, BlockState> entry : this.blockEntity.toAnimate.entrySet()) {
+			if (entry.getValue() == null) continue;
+			this.blocks.put(entry.getKey(), instancerProvider().instancer(InstanceTypes.ORIENTED, Models.block(entry.getValue())).createInstance());
+			this.lastAnimated.put(entry.getKey(), entry.getValue());
+		}
 	}
 
 	@Override
 	public void beginFrame(Context ctx) {
+		if (!this.lastAnimated.equals(this.blockEntity.toAnimate)) {
+			this.rebuildAnimatedBlocks();
+			this.updateLight(ctx.partialTick());
+		}
 		this.updateTransforms(ctx.partialTick());
 	}
 

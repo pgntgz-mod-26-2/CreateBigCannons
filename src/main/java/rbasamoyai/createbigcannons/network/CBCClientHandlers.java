@@ -47,6 +47,7 @@ public class CBCClientHandlers {
 
 	public static void updateContraption(ClientboundUpdateContraptionPacket pkt) {
 		Minecraft mc = Minecraft.getInstance();
+		if (mc.level == null) return;
 		Entity entity = mc.level.getEntity(pkt.id());
 		if (!(entity instanceof AbstractContraptionEntity ace)) return;
 		Contraption contraption = ace.getContraption();
@@ -73,6 +74,7 @@ public class CBCClientHandlers {
 
 	public static void animateCannon(ClientboundAnimateCannonContraptionPacket pkt) {
 		Minecraft mc = Minecraft.getInstance();
+		if (mc.level == null) return;
 		if (mc.level.getEntity(pkt.id()) instanceof PitchOrientedContraptionEntity poce) poce.handleAnimation();
 	}
 

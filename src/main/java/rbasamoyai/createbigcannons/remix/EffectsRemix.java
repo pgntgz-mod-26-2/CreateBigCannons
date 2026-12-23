@@ -1,6 +1,8 @@
 package rbasamoyai.createbigcannons.remix;
 
+import org.lwjgl.openal.AL;
 import org.lwjgl.openal.AL10;
+import org.lwjgl.openal.ALCapabilities;
 import org.lwjgl.openal.EXTEfx;
 
 import net.minecraft.client.resources.sounds.SoundInstance;
@@ -10,9 +12,12 @@ import rbasamoyai.createbigcannons.effects.sounds.HasAirAbsorptionSound;
 public class EffectsRemix {
 
 	public static void applyCustomSoundInstanceEffects(SoundInstance sound, int channelSource) {
-		if (sound instanceof HasAirAbsorptionSound aas) {
-			float airAbsorption = Mth.clamp(aas.getAirAbsorption(), 0f, 10f);
-			AL10.alSourcef(channelSource, EXTEfx.AL_AIR_ABSORPTION_FACTOR, airAbsorption);
+		if (sound instanceof HasAirAbsorptionSound aas && channelSource > 0) {
+			ALCapabilities caps = AL.getCapabilities();
+			if (caps != null && caps.ALC_EXT_EFX) {
+				float airAbsorption = Mth.clamp(aas.getAirAbsorption(), 0f, 10f);
+				AL10.alSourcef(channelSource, EXTEfx.AL_AIR_ABSORPTION_FACTOR, airAbsorption);
+			}
 		}
 	}
 

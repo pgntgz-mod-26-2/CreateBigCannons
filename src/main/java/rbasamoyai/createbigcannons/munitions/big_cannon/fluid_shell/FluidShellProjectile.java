@@ -24,7 +24,7 @@ import rbasamoyai.createbigcannons.munitions.fragment_burst.CBCProjectileBurst;
 
 public class FluidShellProjectile extends FuzedBigCannonProjectile {
 
-	private EndFluidStack fluidStack;
+	private EndFluidStack fluidStack = EndFluidStack.EMPTY;
 
 	public FluidShellProjectile(EntityType<? extends FluidShellProjectile> type, Level level) {
 		super(type, level);
@@ -42,7 +42,7 @@ public class FluidShellProjectile extends FuzedBigCannonProjectile {
 		this.fluidStack = input.read("Fluid", CompoundTag.CODEC).map(t -> EndFluidStack.readTag(t, this.level().registryAccess())).orElse(EndFluidStack.EMPTY);
 	}
 
-	public void setFluidStack(EndFluidStack fstack) { this.fluidStack = fstack; }
+	public void setFluidStack(EndFluidStack fstack) { this.fluidStack = fstack == null ? EndFluidStack.EMPTY : fstack; }
 
 	@Override
 	protected void detonate(Position position) {

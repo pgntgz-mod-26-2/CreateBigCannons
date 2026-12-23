@@ -414,8 +414,11 @@ public class LayeredBigCannonBlockEntity extends SmartBlockEntity implements IBi
 		ListTag layers = tag.getListOrEmpty("Layers");
 		for (int i = 0; i < layers.size(); ++i) {
 			CompoundTag entry = layers.getCompoundOrEmpty(i);
-			this.layeredBlocks.put(cannonCastShapeRegistry.getValue(CBCUtils.location(entry.getStringOr("Shape", ""))),
-				CBCRegistryUtils.getBlock(CBCUtils.location(entry.getStringOr("Block", ""))));
+			CannonCastShape shape = cannonCastShapeRegistry.getValue(CBCUtils.location(entry.getStringOr("Shape", "")));
+			Block block = CBCRegistryUtils.getBlock(CBCUtils.location(entry.getStringOr("Block", "")));
+			if (shape != null && block != null && block != net.minecraft.world.level.block.Blocks.AIR) {
+				this.layeredBlocks.put(shape, block);
+			}
 		}
 		this.currentFacing = tag.contains("Facing") ? Direction.byName(tag.getStringOr("Facing", "")) : null;
 		this.completionProgress = tag.getIntOr("Progress", 0);

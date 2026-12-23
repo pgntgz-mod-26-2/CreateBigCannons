@@ -215,7 +215,8 @@ public abstract class AbstractBigCannonProjectile extends AbstractCannonProjecti
 		}
 		if (blockBroken) {
 			this.setProjectileMass(incidentVel < 1e-4d ? 0 : Math.max(this.getProjectileMass() - durabilityPenalty, 0));
-			this.level().setBlock(pos, Blocks.AIR.defaultBlockState(), ProjectileBlock.UPDATE_ALL_IMMEDIATE);
+			if (!this.level().isClientSide())
+				this.level().setBlock(pos, Blocks.AIR.defaultBlockState(), ProjectileBlock.UPDATE_ALL_IMMEDIATE);
 			if (surfaceImpact) {
 				float f = (float) toughness / (float) momentum;
 				float overPenetrationPower = f < 0.15f ? 2 - 2 * f : 0;

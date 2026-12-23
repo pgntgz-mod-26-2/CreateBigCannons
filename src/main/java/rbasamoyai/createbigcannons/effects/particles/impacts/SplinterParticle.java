@@ -29,7 +29,8 @@ public class SplinterParticle extends CBCBlockParticle {
 		this.quadSize = 0.3f + this.random.nextFloat() * 0.1f;
 		this.setSize(0.1f, 0.1f);
 		this.setLifetime(30 + this.random.nextInt(8));
-		int i = Minecraft.getInstance().getBlockColors().getTintSource(state, 0).colorInWorld(state, level, BlockPos.containing(x, y, z));
+		var tintSource = Minecraft.getInstance().getBlockColors().getTintSource(state, 0);
+		int i = tintSource != null ? tintSource.colorInWorld(state, level, BlockPos.containing(x, y, z)) : 0xFFFFFF;
 		this.rCol = (float)(i >> 16 & 0xFF) / 255.0F;
 		this.gCol = (float)(i >> 8 & 0xFF) / 255.0F;
 		this.bCol = (float)(i & 0xFF) / 255.0F;

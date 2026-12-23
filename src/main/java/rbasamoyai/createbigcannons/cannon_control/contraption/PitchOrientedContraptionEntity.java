@@ -258,6 +258,7 @@ public class PitchOrientedContraptionEntity extends OrientedContraptionEntity im
             ? cannon.presentBlockEntities.get(localPos)
             : null;
 		StructureBlockInfo info = this.contraption.getBlocks().get(localPos);
+		if (info == null) return false;
 
 		if (info.state().getBlock() instanceof InteractableCannonBlock cBlock && interactionHand == InteractionHand.MAIN_HAND
 			&& cBlock.onInteractWhileAssembled(player, localPos, side, interactionHand, this.level(), this.contraption, be, info, this)) {
