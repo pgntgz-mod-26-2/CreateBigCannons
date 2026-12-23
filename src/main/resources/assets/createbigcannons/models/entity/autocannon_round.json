@@ -1,8 +1,8 @@
 {
 	"credit": "Made with Blockbench",
 	"textures": {
-		"0": "createbigcannons:entity/tracer",
-		"particle": "createbigcannons:entity/tracer"
+		"0": "createbigcannons:entity/color",
+		"particle": "createbigcannons:entity/color"
 	},
 	"elements": [
 		{

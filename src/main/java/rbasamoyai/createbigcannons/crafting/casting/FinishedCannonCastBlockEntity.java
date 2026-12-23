@@ -69,7 +69,7 @@ public class FinishedCannonCastBlockEntity extends SmartBlockEntity {
 
 	@Override
 	protected AABB createRenderBoundingBox() {
-		return this.isCentralBlock() ? new AABB(this.getRootBlock()).expandTowards(2, this.height - 1, 2) : super.createRenderBoundingBox();
+		return this.isCentralBlock() ? new AABB(this.getRootBlock()).expandTowards(2, Math.max(this.height - 1, 0), 2) : super.createRenderBoundingBox();
 	}
 
 	public void removeCast() {
@@ -107,6 +107,10 @@ public class FinishedCannonCastBlockEntity extends SmartBlockEntity {
 		this.renderedShape = tag.contains("RenderedShape")
 			? CBCRegistries.cannonCastShapes().getValue(CBCUtils.location(tag.getStringOr("RenderedShape", "")))
 			: CannonCastShape.VERY_SMALL;
+		if (this.renderedShape == null) this.renderedShape = CannonCastShape.VERY_SMALL;
+		if (clientPacket && this.level != null && this.level.isClientSide()) {
+			this.invalidateRenderBoundingBox();
+		}
 	}
 
 }

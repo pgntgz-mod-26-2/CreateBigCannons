@@ -47,9 +47,9 @@ public class AutocannonRecoilSpringVisual extends AbstractBlockEntityVisual<Auto
 		this.blocks.clear();
 		this.lastAnimated.clear();
 		for (Map.Entry<BlockPos, BlockState> entry : this.blockEntity.toAnimate.entrySet()) {
+			this.lastAnimated.put(entry.getKey(), entry.getValue());
 			if (entry.getValue() == null) continue;
 			this.blocks.put(entry.getKey(), instancerProvider().instancer(InstanceTypes.ORIENTED, Models.block(entry.getValue())).createInstance());
-			this.lastAnimated.put(entry.getKey(), entry.getValue());
 		}
 	}
 

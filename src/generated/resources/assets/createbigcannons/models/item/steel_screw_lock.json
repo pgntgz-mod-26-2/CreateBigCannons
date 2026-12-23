@@ -1,5 +1,5 @@
 {
-  "parent": "createbigcannons:item/screw_lock",
+  "parent": "createbigcannons:block/screw_lock_item",
   "textures": {
     "lock": "createbigcannons:block/screw_breech/steel_screw_lock"
   }

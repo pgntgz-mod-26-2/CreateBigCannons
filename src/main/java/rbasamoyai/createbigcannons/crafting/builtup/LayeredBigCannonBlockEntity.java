@@ -295,7 +295,7 @@ public class LayeredBigCannonBlockEntity extends SmartBlockEntity implements IBi
 			newLayered.layersConnectedTowards = this.layersConnectedTowards;
 			newLayered.baseMaterial = this.baseMaterial;
 			newLayered.currentFacing = newState.getValue(FACING);
-			newLayered.setChanged();
+			newLayered.notifyUpdate();
 
 			for (Direction dir : Iterate.directions) {
 				BlockPos pos1 = newLayered.worldPosition.relative(dir);
@@ -310,7 +310,7 @@ public class LayeredBigCannonBlockEntity extends SmartBlockEntity implements IBi
 					for (CannonCastShape shape : this.getConnectedTo(dir)) {
 						layered1.setLayerConnectedTo(dir.getOpposite(), shape, true);
 					}
-					layered1.setChanged();
+					layered1.notifyUpdate();
 				}
 			}
 		}

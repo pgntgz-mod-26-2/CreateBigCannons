@@ -1,5 +1,5 @@
 {
-  "parent": "createbigcannons:item/sliding_breechblock",
+  "parent": "createbigcannons:block/sliding_breechblock_item",
   "textures": {
     "bottom": "createbigcannons:block/sliding_breech/steel_sliding_breech_breechblock_bottom",
     "end": "createbigcannons:block/sliding_breech/steel_sliding_breech_breechblock_end",

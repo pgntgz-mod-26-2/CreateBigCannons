@@ -95,7 +95,7 @@ public class QuickfiringBreechVisual extends AbstractBlockEntityVisual<Quickfiri
 	public void updateLight(float partialTick) {
 		this.relight(this.pos, this.breechblock);
 		this.relight(this.pos, this.shaft);
-		this.relight(this.pos, this.lever);
+		this.relight(this.pos.relative(this.direction), this.lever);
 	}
 
 	@Override

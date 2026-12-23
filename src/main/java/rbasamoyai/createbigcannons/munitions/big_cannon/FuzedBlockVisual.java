@@ -19,15 +19,19 @@ public class FuzedBlockVisual extends AbstractBlockEntityVisual<FuzedBlockEntity
 
 	private final OrientedInstance fuze;
 	private boolean oldBaseFuze;
+	private boolean oldHasFuze;
 
 	public FuzedBlockVisual(VisualizationContext ctx, FuzedBlockEntity blockEntity, float partialTick) {
 		super(ctx, blockEntity, partialTick);
         Direction facing = this.blockState.getValue(BlockStateProperties.FACING);
         this.oldBaseFuze = this.isBaseFuze();
+        this.oldHasFuze = this.blockEntity.hasFuze();
         if (this.oldBaseFuze)
             facing = facing.getOpposite();
         this.fuze = this.fuzeProvider(facing).createInstance();
         this.fuze.position(this.getVisualPosition());
+        this.fuze.setVisible(this.oldHasFuze);
+        this.fuze.setChanged();
 	}
 
     protected void refreshFuze() {
@@ -36,6 +40,7 @@ public class FuzedBlockVisual extends AbstractBlockEntityVisual<FuzedBlockEntity
         if (this.oldBaseFuze)
             facing = facing.getOpposite();
         this.fuzeProvider(facing).stealInstance(this.fuze);
+        this.fuze.setChanged();
     }
 
     protected Instancer<OrientedInstance> fuzeProvider(Direction facing) {
@@ -44,7 +49,12 @@ public class FuzedBlockVisual extends AbstractBlockEntityVisual<FuzedBlockEntity
 
 	@Override
 	public void beginFrame(DynamicVisual.Context ctx) {
-        this.fuze.setVisible(this.blockEntity.hasFuze());
+        boolean hasFuze = this.blockEntity.hasFuze();
+        if (this.oldHasFuze != hasFuze) {
+            this.oldHasFuze = hasFuze;
+            this.fuze.setVisible(hasFuze);
+            this.fuze.setChanged();
+        }
         if (this.oldBaseFuze != this.isBaseFuze())
             this.refreshFuze();
 	}

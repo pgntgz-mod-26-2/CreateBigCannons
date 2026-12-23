@@ -187,7 +187,7 @@ public class PitchOrientedContraptionEntity extends OrientedContraptionEntity im
 		Direction dir = this.getInitialOrientation();
 		boolean flag = (dir.getAxisDirection() == Direction.AxisDirection.POSITIVE) == (dir.getAxis() == Direction.Axis.X);
 
-		entity.setXRot(flag ? -this.pitch : this.prevPitch);
+		entity.setXRot(flag ? -this.pitch : this.pitch);
 		entity.setYRot(this.yaw);
 		entity.xRotO = flag ? -this.prevPitch : this.prevPitch;
 		entity.yRotO = this.prevYaw;
@@ -233,7 +233,7 @@ public class PitchOrientedContraptionEntity extends OrientedContraptionEntity im
 	}
 
 	public BlockPos getSeatPos(Entity passenger) {
-		return ((AbstractMountedCannonContraption) this.contraption).getSeatPos(passenger);
+		return this.contraption instanceof AbstractMountedCannonContraption cannon ? cannon.getSeatPos(passenger) : null;
 	}
 
 	@Nullable

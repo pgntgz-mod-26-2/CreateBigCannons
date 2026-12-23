@@ -587,7 +587,7 @@ public abstract class AbstractCannonCastBlockEntity extends SmartBlockEntity imp
 	@Override
 	protected AABB createRenderBoundingBox() {
 		if (this.isController()) {
-			return super.createRenderBoundingBox().move(-1, 0, -1).expandTowards(2, this.height - 1, 2);
+			return super.createRenderBoundingBox().move(-1, 0, -1).expandTowards(2, Math.max(this.height - 1, 0), 2);
 		}
 		if (this.canRenderCastModel() && this.getControllerBE() != null) {
 			return this.getControllerBE().createRenderBoundingBox();
